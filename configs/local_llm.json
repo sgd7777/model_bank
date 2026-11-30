@@ -1,0 +1,85 @@
+{
+  "config_version": "v1",
+  "hours_per_person_day": 8,
+  "bands": [
+    {
+      "name": "ZERO",
+      "upper_days": 0
+    },
+    {
+      "name": "XS",
+      "upper_days": 1
+    },
+    {
+      "name": "S",
+      "upper_days": 3
+    },
+    {
+      "name": "M",
+      "upper_days": 5
+    },
+    {
+      "name": "L",
+      "upper_days": 10
+    },
+    {
+      "name": "XL",
+      "upper_days": null
+    }
+  ],
+  "systems": {
+    "SYS-PL-001": [
+      "个人信贷系统",
+      "个贷系统"
+    ]
+  },
+  "demo_scoring": {
+    "version": "expert-demo-v1",
+    "notice": "人工配置的流程演示参数，未用历史工时拟合；不代表可靠估算。代理人时仅用于映射演示档位。",
+    "development": {
+      "base": 4,
+      "business_logic_change_count": 8,
+      "ui_change_count": 4,
+      "reporting_item_count": 4,
+      "data_exchange_item_count": 8
+    },
+    "testing": {
+      "base": 2,
+      "business_rule_count": 1.5,
+      "ui_change_count": 2,
+      "reporting_item_count": 1,
+      "data_paths_count_observed": 2
+    }
+  },
+  "training": {
+    "label_kind": "estimated",
+    "scope_version": "SCOPE_V1",
+    "min_train_per_role": 20,
+    "min_validation_per_role": 5,
+    "random_seed": 42,
+    "catboost": {
+      "iterations": 300,
+      "depth": 4,
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 5,
+      "thread_count": 2
+    }
+  },
+  "llm": {
+    "backend": "openai-local",
+    "base_url": "http://127.0.0.1:8080/v1",
+    "model_id": "qwen3-8b-local",
+    "local_model_path": "models/pretrained/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf",
+    "revision_note": "Qwen/Qwen3-8B-GGUF@7c41481f57cb95916b40956ab2f0b139b296d974;Q4_K_M;sha256:d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "device": "vulkan",
+    "max_input_tokens": 8192,
+    "max_new_tokens": 4096,
+    "timeout_seconds": 1200,
+    "max_repair_attempts": 1,
+    "structured_output": true,
+    "adapter_path": null
+  },
+  "system_profiles": {
+    "path": "data/system_profiles/profiles.json"
+  }
+}

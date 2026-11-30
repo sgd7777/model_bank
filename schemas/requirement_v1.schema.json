@@ -1,0 +1,859 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "req-effort-v1"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "requirement_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "requirement_id",
+        "source_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "primary_system_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "business_rule",
+              "ui",
+              "reporting",
+              "data_exchange",
+              "permission",
+              "data",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "operation": {
+            "enum": [
+              "add",
+              "modify",
+              "delete",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "state",
+          "evidence_ids",
+          "operation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "business_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "product_scope",
+              "eligibility",
+              "attribute_source",
+              "temporal_scope",
+              "state_update",
+              "coexistence",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "state",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "data_paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "business_path": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "technical_interface_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "technical_interface_state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "business_path",
+          "state",
+          "technical_interface_count",
+          "technical_interface_state",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "system_lifecycle": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "enum": [
+                "new",
+                "existing",
+                null
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "state_change": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "temporal_boundary": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "historical_backfill": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "new_permission": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "reporting_implementation": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "technical_interface_count": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "reuse_level": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                null
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        },
+        "tests_explicit": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "present",
+                "absent",
+                "unknown",
+                "conflict"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "state",
+            "value",
+            "evidence_ids"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "system_lifecycle",
+        "state_change",
+        "temporal_boundary",
+        "historical_backfill",
+        "new_permission",
+        "reporting_implementation",
+        "technical_interface_count",
+        "reuse_level",
+        "tests_explicit"
+      ],
+      "additionalProperties": false
+    },
+    "tests_explicit": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "present",
+            "absent",
+            "unknown",
+            "conflict"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "state": {
+                "enum": [
+                  "present",
+                  "absent",
+                  "unknown",
+                  "conflict"
+                ]
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "description",
+              "state",
+              "evidence_ids"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "state",
+        "items",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "tests_proposed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basis_rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "provenance": {
+            "const": "inferred"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "basis_rule_ids",
+          "provenance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "state",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "present",
+              "absent",
+              "unknown",
+              "conflict"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "state",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "review_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "block_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "block_id",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "extractor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "extractor_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt_sha256": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_sha256": {
+          "type": "string",
+          "minLength": 1
+        },
+        "systems_sha256": {
+          "type": "string",
+          "minLength": 1
+        },
+        "knowledge_snapshot": {
+          "const": "none"
+        }
+      },
+      "required": [
+        "extractor",
+        "extractor_version",
+        "model_revision",
+        "prompt_sha256",
+        "schema_sha256",
+        "systems_sha256",
+        "knowledge_snapshot"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "metadata",
+    "primary_system_id",
+    "summary",
+    "changes",
+    "business_rules",
+    "products",
+    "data_paths",
+    "facts",
+    "tests_explicit",
+    "tests_proposed",
+    "exclusions",
+    "unknowns",
+    "conflicts",
+    "review_flags",
+    "evidence",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

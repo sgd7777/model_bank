@@ -1,0 +1,2 @@
+-r requirements-autodl.txt
+bitsandbytes==0.48.1

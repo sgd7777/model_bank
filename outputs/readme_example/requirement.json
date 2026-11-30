@@ -1,0 +1,477 @@
+{
+  "schema_version": "req-effort-v1",
+  "metadata": {
+    "requirement_id": "REQ-DEMO-001",
+    "source_sha256": "a3c8d509fc79e287cb866954952bc7d111f806d322100bdb0e50a3cbd5e8f61b"
+  },
+  "primary_system_id": "SYS-PL-001",
+  "summary": "增加小微企业贷款FTP优惠标识判断逻辑；经济性质变化后更新优惠标识；借据详情增加优惠标识展示；灵活日报支持查看，具体实现变更未知；标识推送数仓供FTP使用，通道变更方式未知",
+  "changes": [
+    {
+      "id": "C1",
+      "type": "business_rule",
+      "description": "增加小微企业贷款FTP优惠标识判断逻辑",
+      "state": "present",
+      "evidence_ids": [
+        "B0040",
+        "B0058",
+        "B0062",
+        "B0046",
+        "B0072"
+      ],
+      "operation": "add"
+    },
+    {
+      "id": "C2",
+      "type": "business_rule",
+      "description": "经济性质变化后更新优惠标识",
+      "state": "present",
+      "evidence_ids": [
+        "B0074"
+      ],
+      "operation": "add"
+    },
+    {
+      "id": "C3",
+      "type": "ui",
+      "description": "借据详情增加优惠标识展示",
+      "state": "present",
+      "evidence_ids": [
+        "B0076"
+      ],
+      "operation": "modify"
+    },
+    {
+      "id": "C4",
+      "type": "reporting",
+      "description": "灵活日报支持查看，具体实现变更未知",
+      "state": "present",
+      "evidence_ids": [
+        "B0078"
+      ],
+      "operation": "unknown"
+    },
+    {
+      "id": "C5",
+      "type": "data_exchange",
+      "description": "标识推送数仓供FTP使用，通道变更方式未知",
+      "state": "present",
+      "evidence_ids": [
+        "B0040",
+        "B0080"
+      ],
+      "operation": "unknown"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "R1",
+      "type": "product_scope",
+      "description": "按产品范围表限定适用产品",
+      "state": "present",
+      "evidence_ids": [
+        "B0069.R1.C0.P0",
+        "B0069.R1.C1.P0",
+        "B0069.R1.C2.P0",
+        "B0069.R2.C0.P0",
+        "B0069.R2.C1.P0",
+        "B0069.R2.C2.P0",
+        "B0069.R3.C0.P0",
+        "B0069.R3.C1.P0",
+        "B0069.R3.C2.P0",
+        "B0069.R4.C0.P0",
+        "B0069.R4.C1.P0",
+        "B0069.R4.C2.P0"
+      ]
+    },
+    {
+      "id": "R2",
+      "type": "eligibility",
+      "description": "经济性质为小微企业的未结清借据",
+      "state": "present",
+      "evidence_ids": [
+        "B0072"
+      ]
+    },
+    {
+      "id": "R3",
+      "type": "attribute_source",
+      "description": "取借款人名下置顶客户信息的经济性质",
+      "state": "present",
+      "evidence_ids": [
+        "B0073"
+      ]
+    },
+    {
+      "id": "R4",
+      "type": "temporal_scope",
+      "description": "上线前已放款无需初始打标，仅对上线后新增放款打标",
+      "state": "present",
+      "evidence_ids": [
+        "B0074"
+      ]
+    },
+    {
+      "id": "R5",
+      "type": "state_update",
+      "description": "经济性质变化后按最新值更新标识并推送",
+      "state": "present",
+      "evidence_ids": [
+        "B0074"
+      ]
+    },
+    {
+      "id": "R6",
+      "type": "coexistence",
+      "description": "与其他FTP优惠标识并列且不互斥",
+      "state": "present",
+      "evidence_ids": [
+        "B0072"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "118101",
+      "name": "个人经营类贷款",
+      "state": "present",
+      "evidence_ids": [
+        "B0069.R1.C0.P0",
+        "B0069.R1.C1.P0",
+        "B0069.R1.C2.P0"
+      ]
+    },
+    {
+      "id": "118102",
+      "name": "个人存单质押贷款（经营）",
+      "state": "present",
+      "evidence_ids": [
+        "B0069.R2.C0.P0",
+        "B0069.R2.C1.P0",
+        "B0069.R2.C2.P0"
+      ]
+    },
+    {
+      "id": "118108",
+      "name": "微易贷",
+      "state": "present",
+      "evidence_ids": [
+        "B0069.R3.C0.P0",
+        "B0069.R3.C1.P0",
+        "B0069.R3.C2.P0"
+      ]
+    },
+    {
+      "id": "101801",
+      "name": "房抵贷抵押贷款",
+      "state": "present",
+      "evidence_ids": [
+        "B0069.R4.C0.P0",
+        "B0069.R4.C1.P0",
+        "B0069.R4.C2.P0"
+      ]
+    }
+  ],
+  "data_paths": [
+    {
+      "id": "D1",
+      "business_path": [
+        "个人信贷系统",
+        "数仓",
+        "FTP系统"
+      ],
+      "state": "present",
+      "technical_interface_count": null,
+      "technical_interface_state": "unknown",
+      "evidence_ids": [
+        "B0040",
+        "B0080"
+      ]
+    }
+  ],
+  "facts": {
+    "system_lifecycle": {
+      "value": null,
+      "state": "unknown",
+      "evidence_ids": []
+    },
+    "state_change": {
+      "value": true,
+      "state": "present",
+      "evidence_ids": [
+        "B0074"
+      ]
+    },
+    "temporal_boundary": {
+      "value": true,
+      "state": "present",
+      "evidence_ids": [
+        "B0074"
+      ]
+    },
+    "historical_backfill": {
+      "value": false,
+      "state": "absent",
+      "evidence_ids": [
+        "B0074"
+      ]
+    },
+    "new_permission": {
+      "value": false,
+      "state": "absent",
+      "evidence_ids": [
+        "B0098"
+      ]
+    },
+    "reporting_implementation": {
+      "value": null,
+      "state": "unknown",
+      "evidence_ids": []
+    },
+    "technical_interface_count": {
+      "value": null,
+      "state": "unknown",
+      "evidence_ids": []
+    },
+    "reuse_level": {
+      "value": null,
+      "state": "unknown",
+      "evidence_ids": []
+    },
+    "tests_explicit": {
+      "value": null,
+      "state": "unknown",
+      "evidence_ids": []
+    }
+  },
+  "tests_explicit": {
+    "state": "unknown",
+    "items": [],
+    "evidence_ids": []
+  },
+  "tests_proposed": [
+    {
+      "id": "T1",
+      "description": "范围内外产品、小微与非小微、未结清与已结清借据的打标组合",
+      "basis_rule_ids": [
+        "R1",
+        "R2"
+      ],
+      "provenance": "inferred"
+    },
+    {
+      "id": "T2",
+      "description": "上线前后放款边界与置顶客户信息取值",
+      "basis_rule_ids": [
+        "R3",
+        "R4"
+      ],
+      "provenance": "inferred"
+    },
+    {
+      "id": "T3",
+      "description": "经济性质双向变化后的标识及下游一致性；反向清除规则待确认",
+      "basis_rule_ids": [
+        "R5"
+      ],
+      "provenance": "inferred"
+    },
+    {
+      "id": "T4",
+      "description": "多个FTP优惠标识并存",
+      "basis_rule_ids": [
+        "R6"
+      ],
+      "provenance": "inferred"
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "X1",
+      "type": "historical_backfill",
+      "description": "上线前已放款借据不做初始打标",
+      "state": "absent",
+      "evidence_ids": [
+        "B0074"
+      ]
+    },
+    {
+      "id": "X2",
+      "type": "new_permission",
+      "description": "沿用系统现有权限",
+      "state": "absent",
+      "evidence_ids": [
+        "B0098"
+      ]
+    }
+  ],
+  "unknowns": [
+    "数据库变更与物理接口数量",
+    "系统复用程度与技术实现",
+    "跨系统团队责任和测试环境范围",
+    "更新标识的触发方式、频率与反向清除规则",
+    "属性变化更新覆盖的借据范围",
+    "灵活日报是否需修改既有实现",
+    "数仓链路复用程度及是否另有直连FTP通路",
+    "原界面截图已移除，视觉细节未覆盖",
+    "目录列出的实施条件、时间要求与原型正文未提供"
+  ],
+  "conflicts": [
+    {
+      "id": "CF1",
+      "type": "input_output_scope",
+      "description": "正文要求下送数据，但模板输入输出要素写不涉及，需确认其含义",
+      "state": "conflict",
+      "evidence_ids": [
+        "B0040",
+        "B0080",
+        "B0082",
+        "B0083"
+      ]
+    }
+  ],
+  "review_flags": [
+    "document_conflict",
+    "implementation_sections_missing",
+    "post_estimation_section_removed",
+    "redacted_figure_unavailable",
+    "rule_extractor_limited_coverage",
+    "semantic_review_required"
+  ],
+  "evidence": [
+    {
+      "id": "B0040",
+      "block_id": "B0040",
+      "text": "◇  根据资产负债管理部《关于协助做好部分贷款业务FTP标签的联系函》，拟个人信贷系统新增小微企业贷款FTP优惠标识，需系统实现自动打标，并推送至数仓，供FTP系统使用。"
+    },
+    {
+      "id": "B0046",
+      "block_id": "B0046",
+      "text": "◇  针对经济性质为“小微企业”的个人经营贷款，系统自动标记小微企业贷款FTP优惠标识，并推送至FTP系统。"
+    },
+    {
+      "id": "B0058",
+      "block_id": "B0058",
+      "text": "◇  个人信贷系统，实现小微企业贷款FTP优惠标识自动打标。"
+    },
+    {
+      "id": "B0062",
+      "block_id": "B0062",
+      "text": "◇  个人信贷系统，实现小微企业贷款FTP优惠标识自动打标。"
+    },
+    {
+      "id": "B0069.R1.C0.P0",
+      "block_id": "B0069.R1.C0.P0",
+      "text": "个人信贷系统"
+    },
+    {
+      "id": "B0069.R1.C1.P0",
+      "block_id": "B0069.R1.C1.P0",
+      "text": "118101"
+    },
+    {
+      "id": "B0069.R1.C2.P0",
+      "block_id": "B0069.R1.C2.P0",
+      "text": "个人经营类贷款"
+    },
+    {
+      "id": "B0069.R2.C0.P0",
+      "block_id": "B0069.R2.C0.P0",
+      "text": "个人信贷系统"
+    },
+    {
+      "id": "B0069.R2.C1.P0",
+      "block_id": "B0069.R2.C1.P0",
+      "text": "118102"
+    },
+    {
+      "id": "B0069.R2.C2.P0",
+      "block_id": "B0069.R2.C2.P0",
+      "text": "个人存单质押贷款（经营）"
+    },
+    {
+      "id": "B0069.R3.C0.P0",
+      "block_id": "B0069.R3.C0.P0",
+      "text": "个人信贷系统"
+    },
+    {
+      "id": "B0069.R3.C1.P0",
+      "block_id": "B0069.R3.C1.P0",
+      "text": "118108"
+    },
+    {
+      "id": "B0069.R3.C2.P0",
+      "block_id": "B0069.R3.C2.P0",
+      "text": "微易贷"
+    },
+    {
+      "id": "B0069.R4.C0.P0",
+      "block_id": "B0069.R4.C0.P0",
+      "text": "个人信贷系统"
+    },
+    {
+      "id": "B0069.R4.C1.P0",
+      "block_id": "B0069.R4.C1.P0",
+      "text": "101801"
+    },
+    {
+      "id": "B0069.R4.C2.P0",
+      "block_id": "B0069.R4.C2.P0",
+      "text": "房抵贷抵押贷款"
+    },
+    {
+      "id": "B0072",
+      "block_id": "B0072",
+      "text": "新增“小微企业贷款”FTP优惠类型标识，标识口径为关联经济性质为“小微企业”的未结清借据。与其他FTP优惠类型标识为并列关系，不互斥。"
+    },
+    {
+      "id": "B0073",
+      "block_id": "B0073",
+      "text": "○  经济性质取借款人名下客户信息为【置顶】的“经济性质”。"
+    },
+    {
+      "id": "B0074",
+      "block_id": "B0074",
+      "text": "系统上线前已放款的借据无需打标，仅针对上线后新增放款的借据进行打标。后续如经济性质发生变化，系统需根据最新的经济性质更新标识并推送至FTP系统。"
+    },
+    {
+      "id": "B0076",
+      "block_id": "B0076",
+      "text": "借据详情信息中，享受FTP优惠类型模块中，新增“小微企业贷款”标识，符合打标口径的借据，勾选该标识。"
+    },
+    {
+      "id": "B0078",
+      "block_id": "B0078",
+      "text": "可通过灵活日报“FTP优惠类型”字段进行查看。"
+    },
+    {
+      "id": "B0080",
+      "block_id": "B0080",
+      "text": "个贷系统需将“小微企业贷款”FTP优惠类型标识推送至数仓，供FTP系统使用。\\"
+    },
+    {
+      "id": "B0082",
+      "block_id": "B0082",
+      "text": "3.2.1.5  输入输出要素"
+    },
+    {
+      "id": "B0083",
+      "block_id": "B0083",
+      "text": "不涉及"
+    },
+    {
+      "id": "B0098",
+      "block_id": "B0098",
+      "text": "◇  用户权限沿用系统现有权限。"
+    }
+  ],
+  "provenance": {
+    "extractor": "rules",
+    "extractor_version": "rules-v1",
+    "model_revision": "none",
+    "prompt_sha256": "328f12681a483b42183fd243927c0e6f045561e1a87580cc50f074f48aabdad5",
+    "schema_sha256": "20029190675a6eab074dc2f7cab487eddda5c0716449f0c9d8f68cb00655467a",
+    "systems_sha256": "54a0a83d999a1d7629998eb9e999e22847f90eba3ea49ad30f301b206c7e0f2f",
+    "knowledge_snapshot": "none"
+  }
+}

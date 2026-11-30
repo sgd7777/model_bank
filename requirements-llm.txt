@@ -1,0 +1,2 @@
+# Use a CUDA-enabled PyTorch image first; do not replace its torch wheel.
+-r requirements-autodl.txt

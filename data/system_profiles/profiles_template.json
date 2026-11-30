@@ -1,0 +1,42 @@
+{
+  "schema_version": "system-profile-v1",
+  "catalog_version": "EDIT_ME",
+  "profiles": [
+    {
+      "system_id": "SYS-PL-001",
+      "profile_version": "DRAFT",
+      "review_status": "pending",
+      "effective_from": null,
+      "effective_until": null,
+      "reviewed_at": null,
+      "drivers": {
+        "architecture_type": {
+          "state": "unknown",
+          "value": null,
+          "evidence_ids": []
+        },
+        "coupling_level": {
+          "state": "unknown",
+          "value": null,
+          "evidence_ids": []
+        },
+        "release_constraint_level": {
+          "state": "unknown",
+          "value": null,
+          "evidence_ids": []
+        },
+        "test_environment_availability": {
+          "state": "unknown",
+          "value": null,
+          "evidence_ids": []
+        },
+        "automated_regression": {
+          "state": "unknown",
+          "value": null,
+          "evidence_ids": []
+        }
+      },
+      "evidence": []
+    }
+  ]
+}
