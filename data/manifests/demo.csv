@@ -1,2 +1,2 @@
-﻿requirement_id,family_id,system_id,document_path,document_version,estimation_as_of,extraction_quality
+requirement_id,family_id,system_id,document_path,document_version,estimation_as_of,extraction_quality
 REQ-DEMO-001,FAMILY-DEMO-001,SYS-PL-001,需求文档模型/银行业务需求说明书_姓名脱敏版.docx,V0.1,,pending

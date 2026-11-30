@@ -1,6 +1,6 @@
 {
   "requirement_id": "REQ-DEMO-001",
-  "source_sha256": "a3c8d509fc79e287cb866954952bc7d111f806d322100bdb0e50a3cbd5e8f61b",
+  "source_sha256": "2913f827554ca8d9da938df9f3f1f93f708879ba216038a6a25bd476520a9c07",
   "mode": "offline_demo",
   "extraction_backend": "rules",
   "extraction_model_revision": "none",
@@ -107,7 +107,7 @@
     }
   },
   "feature_version": "features-v2",
-  "pipeline_fingerprint": "63139f379d058bdc26e3d185955f812b0c6affa9b6ea2bb0b68cb2cdf3feebe5",
+  "pipeline_fingerprint": "e2ba3d77e934449b9b8c4e9edf41cd90f6ca84c76c77744418342c0361866028",
   "system_context": {
     "system_id": "SYS-PL-001",
     "state": "unknown",

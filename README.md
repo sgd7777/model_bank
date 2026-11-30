@@ -1,125 +1,100 @@
-# 需求基础模型（model_bank）
+# 需求基础模型 model_bank
 
-将银行等业务需求文档转为**有证据的业务结构**，再用固定特征分别预测**开发、测试工作量档位**。
+对银行需求文档进行业务分析，输出开发、测试工作量档位。
 
-组合框架：Qwen3-8B业务抽取 → 程序校验与31列特征聚合 → 两个独立CatBoost分类器。LoRA用于可选改进抽取质量。
+模型流程：**Qwen3-8B抽取业务JSON → 程序生成31列特征 → 开发/测试两个CatBoost分类器**。
 
-> 当前为v0.3研究原型。本地样例实际使用规则后端，正式分类器为`not_trained`、预测为`null`；M/S只是人工规则演示。尚未给出真实业务准确率或完成8B GPU训练的结论。
+## Environment
 
-## 1. 输入与输出
+- Python **3.11（推荐）或3.12**；本地验证版本为3.11.3。
+- 默认案例只需`requirements.txt`，支持Windows/Linux，不需要GPU或PyTorch。
+- 真实LLM推断/QLoRA使用Linux NVIDIA GPU环境，选择带**CUDA版PyTorch**的AutoDL镜像；建议单卡24GB起步，仍需短跑测显存。
+- GPU依赖由`requirements-autodl.txt`固定：Transformers 4.57.1、PEFT 0.17.1、Accelerate 1.10.1、bitsandbytes 0.48.1。脚本复用镜像torch，不覆盖成CPU版。
 
-| 阶段 | 输入 | 输出 |
-| --- | --- | --- |
-| 文档解析 | DOCX、文本PDF、TXT、MD、PURE XML | 带来源位置编号的文本块；图片/缺失内容标记复核 |
-| LLM抽取 | 文本块＋固定提示词＋JSON Schema | 业务JSON：变更、规则、产品、路径、事实状态、证据引用、未知与冲突 |
-| 特征聚合 | 校验后的业务JSON＋估算时点已审核的系统档案 | 一份需求一行31列：15数值＋16类别 |
-| 双角色分类 | 同一行31列特征 | 开发档位、测试档位、分角色概率及复核状态 |
+## Installation
 
-训练与测试采用**相同输入格式、提取器版本和特征处理，使用相互隔离的需求记录**。批量入口是文档台账：N份需求逐份处理为N行特征，不将整个数据集拼成一个LLM上下文。工时标签单独关联，待预测时不作为输入。
-
-## 2. 整体框架与特征聚合
-
-```mermaid
-flowchart LR
-    A[需求文档数据集] --> B[逐份解析与历史工时隔离]
-    B --> C[固定LLM抽取业务JSON]
-    C --> D[Schema与原文证据校验]
-    D --> E[程序聚合31列特征]
-    S[有来源与有效时间的系统档案] --> E
-    E --> F[开发CatBoost]
-    E --> G[测试CatBoost]
-    F --> O[双档位 / 概率 / 分析报告]
-    G --> O
-    D --> O
-    B -. 当前样例的规则后端 .-> D
-    E -. 分类器未训练 .-> H[正式预测null / 单独规则演示]
+```bash
+git clone https://github.com/sgd7777/model_bank.git
+cd model_bank
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-31列由当前版本预先定义：24列需求特征＋7列系统档案特征。聚合函数按明细计数、读取状态并关联系统档案，不生成任意难度分数。
+建议使用独立Python环境；以下命令中的`python`均指已安装本项目依赖的解释器。无需复制作者的`.venv`、安装缓存或模型下载碎片。
 
-| 银行样例中的内容 | 生成的特征 |
-| --- | --- |
-| 2项业务逻辑变更、1项界面变更 | business_logic_change_count=2、ui_change_count=1 |
-| 6条明确规则、4个不同产品ID | business_rule_count=6、products_count=4 |
-| 1条“个贷→数仓→FTP”业务路径 | data_paths_count_observed=1；不能由此推断接口数 |
-| 接口数未说明 | technical_interface_count=null，known=0，state=unknown |
-| 存在原文冲突 | has_conflict=1 |
-| 未提供审核后的系统档案 | 系统驱动保持unknown |
+## Run the example
 
-学习层把未知接口数转换为-1并保留缺失标记；CatBoost按类别特征处理字符串。聚合规则见[features.py](src/effort_predictor/features.py)，全部列定义见[特征字典](docs/特征字典.md)。
-
-## 3. 本地运行案例
-
-要求Python3.11/3.12；当前本机已验证Python3.11.3。项目根目录执行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/setup_local.ps1
-.\.venv\Scripts\python.exe -X utf8 run.py doctor --check-imports
-.\.venv\Scripts\python.exe -X utf8 run.py demo --output outputs/readme_example
+```bash
+python run.py demo
 ```
 
-输入为[银行脱敏需求Word](需求文档模型/银行业务需求说明书_姓名脱敏版.docx)。当前提取5项业务变更、6条规则、4个产品和1条业务路径；物理接口数仍未知。历史预计工时在提取前隔离，不能充当预测答案。
+输入：[银行脱敏需求文档](需求文档模型/银行业务需求说明书_姓名脱敏版.docx)。输出位于`outputs/demo/`，包括业务JSON、原文证据、31列特征、预测JSON和`report.md`。
 
-实际结果：[分析报告](outputs/readme_example/report.md) · [业务JSON](outputs/readme_example/requirement.json) · [完整31列输入](outputs/readme_example/classifier_input.json) · [预测JSON](outputs/readme_example/prediction.json)。
+**此命令使用规则后端演示流程，不下载或运行LLM。** 当前例子提取5项业务变更、6条规则、4个产品、1条业务路径；正式分类器尚未训练，预测为`null`，M/S仅是单独的人工规则演示。
 
-默认档位按1人天=8人时：ZERO=0、XS=(0,1]、S=(1,3]、M=(3,5]、L=(5,10]、XL>10人天。概率尚未校准，档位范围不是置信区间。
+## Download the LLM and analyze documents
 
-## 4. 整个数据集的训练与测试
+Hugging Face基座为 **[Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B)**。在上述CUDA PyTorch环境安装GPU依赖并下载一次：
 
-```mermaid
-flowchart TB
-    A[来源审核 / 去重 / 需求家族登记] --> B[人工审核业务JSON]
-    B --> C[家族隔离划分抽取训练/验证/测试集]
-    C --> D[基座验证 / 可选QLoRA]
-    D --> E[验证集选型并冻结抽取器]
-    E --> ET[独立抽取test评价]
-    E --> F[prepare批量生成需求级特征]
-    A --> L[独立开发/测试工时标签]
-    L --> F
-    F --> G[按时间与家族划分train/validation/test]
-    G --> H[train拟合双CatBoost]
-    G --> I[validation早停与基线对照]
-    G --> Q[跨界家族或晚获得标签隔离]
-    H --> J[冻结组合模型]
-    I --> J
-    J --> K[独立test最终评价与部署回放]
+```bash
+python -m pip install -r requirements-autodl.txt
+python deploy/download_hf_model.py
+python run.py predict --document "需求文档模型/银行业务需求说明书_姓名脱敏版.docx" --extractor qwen-local --config configs/autodl.local.json
 ```
 
-- LLM监督目标是“文档→人工审核业务JSON”；分类器监督目标是“31列特征→开发/测试档位”。
-- 工时来自可信历史记录或统一口径专家审核；预计/实际分开，缺失角色标签不填0。
-- test不参与拟合或选参；组合模型最终test也应排除用于LLM微调的需求家族，需统筹审核两个阶段的划分。
-- 当前已导入18份PURE候选，尚无核验双角色工时标签。公开候选不等于已审核训练集；单份银行样例不足以训练或证明泛化能力。
+下载脚本固定基座commit，权重放入`models/pretrained/Qwen3-8B/`，自动生成`configs/autodl.local.json`。默认NF4四位推断。公开模型通常无需Token；实际需要鉴权时只在本机配置只读`HF_TOKEN`。长文超出预算会拒绝，需先按审核业务边界分块。
 
-批量命令、标签模板、QLoRA与远程推断步骤见[完整训练与推断手册](docs/需求基础模型完整训练与推断手册.md)。
+## Train and evaluate
 
-## 5. 评价指标
+整个数据集按文档台账批量处理：**N份需求 → N行31列特征**。训练和测试使用相同输入结构，需求/家族相互隔离；工时标签独立关联，不输入LLM。
 
-| 层次 | 主要指标 | 用途 |
-| --- | --- | --- |
-| 抽取可用性 | JSON/契约通过率 | 判断输出是否可进入后续处理 |
-| 抽取内容 | 规则/变更集合Micro-P/R/F1、事实状态和值准确率 | 检查遗漏、误增和状态；集合匹配是代理指标，仍需人工语义审核 |
-| 证据与未知项 | 证据ID存在率、unknown/conflict识别 | 区分有据事实、未知与冲突 |
-| 双角色分类 | Macro-F1、每档召回、混淆矩阵 | 开发/测试分别报告；Macro-F1按真实或预测出现的类别计算，同时报告类别覆盖 |
-| 有序误差 | 平均绝对档位距离、相差不超过一档准确率 | 区分小错档与大错档，不是人时回归误差 |
-| 低估与概率 | 低估两档及以上比例、Brier、logloss | 检查严重低估及概率质量；不代表已完成概率校准 |
-| 泛化与对照 | 按系统分组、众数和文本TF-IDF逻辑回归基线 | 检查结构化模型增益与系统差异 |
+先按[数据准备说明](docs/README_输入输出与训练测试.md)生成`data/splits/`并核验双角色标签，再训练CPU分类器：
 
-## 6. 文档与目录
+```bash
+python run.py train --split-dir data/splits --config configs/autodl.local.json --model-dir models/trained/v001
+python run.py evaluate --data data/splits/test/requirements.jsonl --model-dir models/trained/v001 --output outputs/eval/test.json
+python run.py predict --document "需求文档模型/银行业务需求说明书_姓名脱敏版.docx" --extractor qwen-local --model-dir models/trained/v001
+```
 
-- [详细输入输出、聚合示例与训练测试说明](docs/README_输入输出与训练测试.md)
+LLM抽取的可选QLoRA使用另一个入口；先准备审核后的业务JSON标注：
+
+```bash
+python scripts/train_lora.py --config configs/lora_qlora.local.json --dry-run --check-tokenizer
+python scripts/train_lora.py --config configs/lora_qlora.local.json
+```
+
+分类器主要评价Macro-F1、错档距离和严重低估率；抽取层评价JSON/契约、规则、事实及证据。当前公开候选缺少核验双工时标签，尚不具备正式训练条件；未报告真实业务准确率或GPU训练成功。
+
+## Documentation
+
+- [输入输出、31列聚合、数据划分和指标](docs/README_输入输出与训练测试.md)
 - [完整训练与推断手册](docs/需求基础模型完整训练与推断手册.md)
-- [行业规则与证据](docs/行业需求分析规则与证据.md)
-- [200元租卡执行单](docs/200元租卡执行单.md)
+- [特征字典](docs/特征字典.md) · [200元租卡执行单](docs/200元租卡执行单.md)
 
-```text
-src/effort_predictor/       解析、抽取、特征、训练、评价与API
-configs/ schemas/ prompts/ 参数、业务契约与提示词
-scripts/ deploy/           本地运行、数据导入、QLoRA与AutoDL迁移
-需求文档模型/              原有设计材料与脱敏案例
-data/                      文档台账、独立标签、系统档案及数据分区
-models/                    基座、适配器与分类器权重位置
-outputs/readme_example/    小体积的实际案例输出
-tests/                     工程行为与模型生命周期检查
-```
+<details>
+<summary>整体框架与训练测试流程图（点击展开）</summary>
 
-Git保留代码、配置、文档、脱敏案例及小体积示例；`.venv`、模型权重/下载碎片、安装缓存、外网原件和其他生成结果按`.gitignore`留在本地。完整项目目录较大不代表代码本身较大。
+![需求文档分析流程](docs/images/requirement_pipeline.png)
+
+![训练验证测试流程](docs/images/training_workflow.png)
+
+可编辑源文件：[分析流程](docs/images/requirement_pipeline.mmd)、[训练流程](docs/images/training_workflow.mmd)。首页使用PNG显示，不依赖Mermaid在线渲染。
+
+</details>
+
+<details>
+<summary>为什么Git文件只有几MiB，而作者本地约2.39GiB？</summary>
+
+此前约1.33MiB指纳入Git的项目文件逻辑大小，不是整台本地环境。本地统计的主要占用如下，新流程图会使Git文件体积小幅增加：
+
+| 本地内容 | 约占用 | 在Git中 |
+| --- | --- | --- |
+| models：未完成的量化模型下载碎片 | 1.12 GiB | 忽略；不作为可用权重 |
+| .venv：Python依赖环境 | 0.83 GiB | 忽略；由使用者自行安装 |
+| outputs：主要为依赖安装缓存 | 0.30 GiB | 只保留小体积案例输出 |
+| tools：本机llama.cpp运行库 | 0.13 GiB | 忽略；HF推断路线不依赖它 |
+| 代码、配置、说明和脱敏案例 | 约几MiB | 纳入Git |
+
+真实运行仍需安装依赖，LLM模式另需完整模型权重；这些通过安装/下载命令重建，不需要配置或上传作者的残留碎片和安装缓存。本次没有删除上述本地环境与大文件。
+
+</details>

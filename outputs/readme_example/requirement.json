@@ -2,7 +2,7 @@
   "schema_version": "req-effort-v1",
   "metadata": {
     "requirement_id": "REQ-DEMO-001",
-    "source_sha256": "a3c8d509fc79e287cb866954952bc7d111f806d322100bdb0e50a3cbd5e8f61b"
+    "source_sha256": "2913f827554ca8d9da938df9f3f1f93f708879ba216038a6a25bd476520a9c07"
   },
   "primary_system_id": "SYS-PL-001",
   "summary": "增加小微企业贷款FTP优惠标识判断逻辑；经济性质变化后更新优惠标识；借据详情增加优惠标识展示；灵活日报支持查看，具体实现变更未知；标识推送数仓供FTP使用，通道变更方式未知",
