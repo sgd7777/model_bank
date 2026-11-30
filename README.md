@@ -7,7 +7,7 @@
 ## Environment
 
 - Python **3.11（推荐）或3.12**；本地验证版本为3.11.3。
-- 默认案例只需`requirements.txt`，支持Windows/Linux，不需要GPU或PyTorch。
+- 默认案例只需`requirements.txt`，支持Windows/Linux。
 - 真实LLM推断/QLoRA使用Linux NVIDIA GPU环境，选择带**CUDA版PyTorch**的AutoDL镜像；建议单卡24GB起步，仍需短跑测显存。
 - GPU依赖由`requirements-autodl.txt`固定：Transformers 4.57.1、PEFT 0.17.1、Accelerate 1.10.1、bitsandbytes 0.48.1。脚本复用镜像torch，不覆盖成CPU版。
 
