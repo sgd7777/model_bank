@@ -83,18 +83,3 @@ python scripts/train_lora.py --config configs/lora_qlora.local.json
 </details>
 
 <details>
-<summary>为什么Git文件只有几MiB，而作者本地约2.39GiB？</summary>
-
-此前约1.33MiB指纳入Git的项目文件逻辑大小，不是整台本地环境。本地统计的主要占用如下，新流程图会使Git文件体积小幅增加：
-
-| 本地内容 | 约占用 | 在Git中 |
-| --- | --- | --- |
-| models：未完成的量化模型下载碎片 | 1.12 GiB | 忽略；不作为可用权重 |
-| .venv：Python依赖环境 | 0.83 GiB | 忽略；由使用者自行安装 |
-| outputs：主要为依赖安装缓存 | 0.30 GiB | 只保留小体积案例输出 |
-| tools：本机llama.cpp运行库 | 0.13 GiB | 忽略；HF推断路线不依赖它 |
-| 代码、配置、说明和脱敏案例 | 约几MiB | 纳入Git |
-
-真实运行仍需安装依赖，LLM模式另需完整模型权重；这些通过安装/下载命令重建，不需要配置或上传作者的残留碎片和安装缓存。本次没有删除上述本地环境与大文件。
-
-</details>
