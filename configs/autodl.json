@@ -67,7 +67,7 @@
   },
   "llm": {
     "backend": "transformers",
-    "local_model_path": "models/pretrained/Qwen3-8B",
+    "local_model_path": "llm/models/pretrained/Qwen3-8B",
     "revision_note": "UNSET",
     "device": "auto",
     "load_in_4bit": true,

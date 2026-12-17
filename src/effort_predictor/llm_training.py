@@ -258,7 +258,7 @@ def training_audit(config: dict, extraction_config: dict) -> tuple[dict, dict]:
 
 def run_lora_training(config: dict, extraction_config: dict, dry_run: bool = False) -> dict:
     audit, partitions = training_audit(config, extraction_config)
-    audit_path = project_path(config.get("audit_output", "outputs/lora/data_audit.json"))
+    audit_path = project_path(config.get("audit_output", "llm/outputs/lora/data_audit.json"))
     write_json(audit_path, audit)
     if dry_run:
         result = {**audit, "mode": "dry_run", "model_loaded": False, "training_started": False}

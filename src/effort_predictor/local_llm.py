@@ -125,7 +125,7 @@ class OpenAICompatibleExtractor:
             detail=e.read(4000).decode('utf-8',errors='replace')
             raise ValueError(f'本地推理服务HTTP {e.code}：{detail}') from e
         except (URLError,TimeoutError) as e:
-            raise ValueError(f'无法连接本地推理服务 {base}；请先运行 scripts/start_local_llm.ps1。{e}') from e
+            raise ValueError(f'无法连接本地推理服务 {base}；请先运行 llm/scripts/start_local_llm.ps1。{e}') from e
         try:
             choice=value['choices'][0]
             text=choice['message']['content']
@@ -145,7 +145,7 @@ class OpenAICompatibleExtractor:
         trace={'backend':'openai-local','base_url':local_base_url(settings.get('base_url','http://127.0.0.1:8080/v1')),
                'model_revision':settings['revision_note'],'attempts':[],'status':'running'}
         start=time.monotonic()
-        trace_path=ROOT/'outputs/llm_traces'/f'{time.time_ns()}.json'
+        trace_path=ROOT/'llm/outputs/llm_traces'/f'{time.time_ns()}.json'
         attempts=max(1,min(3,int(settings.get('max_repair_attempts',1))+1))
         for attempt in range(attempts):
             text,usage=self._request(settings,messages)
@@ -203,7 +203,7 @@ class TransformersLocalExtractor:
         local=Path(settings['local_model_path'])
         if not local.is_absolute():local=ROOT/local
         if not (local/'config.json').is_file():
-            raise ValueError(f'本地Qwen权重未准备：{local}。程序不会自动下载，见 docs/模型下载清单.md。')
+            raise ValueError(f'本地Qwen权重未准备：{local}。程序不会自动下载，见 llm/docs/模型下载清单.md。')
         if settings.get('revision_note','UNSET')=='UNSET':
             raise ValueError('请先在配置里填写固定模型commit/revision_note。')
         weights=list(local.glob('*.safetensors'))+list(local.glob('pytorch_model*.bin'))

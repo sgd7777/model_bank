@@ -66,7 +66,7 @@
     }
   },
   "llm": {
-    "local_model_path": "models/pretrained/Qwen3-8B",
+    "local_model_path": "llm/models/pretrained/Qwen3-8B",
     "revision_note": "UNSET",
     "device": "cpu",
     "max_input_tokens": 16384,

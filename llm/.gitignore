@@ -1,0 +1,10 @@
+/data/extraction_annotations/*
+!/data/extraction_annotations/.gitkeep
+/models/pretrained/*
+!/models/pretrained/.gitkeep
+/models/adapters/*
+!/models/adapters/.gitkeep
+/tools/
+/outputs/*
+!/outputs/README.md
+!/outputs/.gitkeep

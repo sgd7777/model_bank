@@ -80,7 +80,7 @@ class SourceAndAdapterTests(unittest.TestCase):
         from effort_predictor.model_tools import deployment_status
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            write_json(root/'outputs/deployment/download_status.json',{'state':'failed','updated_at':'2026-10-22','error':'timeout'})
+            write_json(root/'llm/outputs/deployment/download_status.json',{'state':'failed','updated_at':'2026-10-22','error':'timeout'})
             config=load_config();config['llm'].update(local_model_path='models/example.gguf',base_url='http://127.0.0.1:1/v1')
             with patch('effort_predictor.common.ROOT',root):result=deployment_status(config)
             self.assertEqual(result['status'],'download_failed_partial_retained')
@@ -118,7 +118,7 @@ class ServiceTests(unittest.TestCase):
         return self.client.open(request,timeout=20)
 
     def test_actual_word_upload_runs_document_pipeline(self):
-        path=ROOT/'需求文档模型/银行业务需求说明书_姓名脱敏版.docx'
+        path=ROOT/'pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx'
         if not path.is_file():self.skipTest('Private example excluded from code-only deployment package')
         with self.post({'filename':'sample.docx','requirement_id':'API-TEST','content_base64':base64.b64encode(path.read_bytes()).decode()}) as response:
             result=json.load(response)

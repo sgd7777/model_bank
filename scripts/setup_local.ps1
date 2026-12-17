@@ -10,7 +10,7 @@ Push-Location $projectRoot
 try {
     $installOptions = @('--prefer-binary')
     if ($Offline) {
-        $wheelhouse = Join-Path $projectRoot 'outputs\wheelhouse'
+        $wheelhouse = Join-Path $projectRoot 'deploy\outputs\wheelhouse'
         if (-not (Test-Path -LiteralPath $wheelhouse)) { throw 'Offline wheelhouse is missing.' }
         $installOptions += @('--no-index', '--find-links', $wheelhouse)
     }

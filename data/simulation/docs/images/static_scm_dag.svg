@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="931" viewBox="0 0 1440 931">
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#526a80"/></marker></defs>
+<rect width="1440" height="931" fill="#f6f8fc"/>
+<text x="48" y="66" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="36" fill="#173448">静态 SCM 的需求工时生成图</text>
+<text x="48" y="110" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="22" fill="#546a80">一次 DAG 抽样生成一份需求，输出一行特征及开发、测试两个标签</text>
+<polyline points="220,242 220,300" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="610,242 610,273 1040,273 1040,300" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="610,242 610,273 320,273 320,300" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1270,242 1270,263 1415,263 1415,585 1392,585" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="200,440 200,528" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="390,440 390,480 745,480 745,528" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="960,440 960,460 380,460 380,528" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1060,440 1060,505 880,505 880,528" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="555,440 555,487 1140,487 1140,528" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1170,440 1170,459 1210,459 1210,528" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="200,640 200,690 390,690 390,730" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="745,640 745,690 570,690 570,730" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1210,640 1210,730" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="137" width="344" height="105" rx="10" fill="#ffffff" stroke="#cedae7"/>
+<text x="66" y="179" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">需求类型和潜在规模</text>
+<text x="66" y="216" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">逻辑、界面、报表、集成等</text>
+<rect x="433" y="137" width="510" height="105" rx="10" fill="#ffffff" stroke="#cedae7"/>
+<text x="451" y="179" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">系统场景</text>
+<text x="451" y="216" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">架构、耦合、发布、复用、测试环境等</text>
+<rect x="988" y="137" width="404" height="105" rx="10" fill="#ffffff" stroke="#cedae7"/>
+<text x="1006" y="179" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">文档覆盖和观测噪声</text>
+<text x="1006" y="216" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">影响这份需求可见的信息</text>
+<rect x="48" y="300" width="552" height="140" rx="10" fill="#ffffff" stroke="#cedae7"/>
+<text x="66" y="342" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">潜在变更范围</text>
+<text x="66" y="379" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">规则、界面、报表、产品、数据路径</text>
+<text x="66" y="408" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">接口、权限、业务状态变更</text>
+<rect x="778" y="300" width="614" height="140" rx="10" fill="#ffffff" stroke="#cedae7"/>
+<text x="796" y="342" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">潜在实施与测试条件</text>
+<text x="796" y="379" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">耦合、遗留改造、复用、发布协调</text>
+<text x="796" y="408" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">测试环境和回归自动化</text>
+<rect x="48" y="528" width="396" height="112" rx="10" fill="#edf2ff" stroke="#cedae7"/>
+<text x="66" y="570" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">开发工时</text>
+<text x="66" y="607" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">构建和联调负担＋任务扰动</text>
+<rect x="486" y="528" width="439" height="112" rx="10" fill="#edf2ff" stroke="#cedae7"/>
+<text x="504" y="570" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">测试工时</text>
+<text x="504" y="607" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">设计和执行负担＋任务扰动</text>
+<rect x="988" y="528" width="404" height="112" rx="10" fill="#eaf6f1" stroke="#cedae7"/>
+<text x="1006" y="570" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">文档与档案中的可见值</text>
+<text x="1006" y="607" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">状态、缺失、冲突及档案驱动</text>
+<rect x="168" y="730" width="615" height="112" rx="10" fill="#edf2ff" stroke="#cedae7"/>
+<text x="186" y="772" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">分别按既定边界转为开发与测试档位</text>
+<text x="186" y="809" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">两组监督标签用于训练或测试</text>
+<rect x="988" y="730" width="404" height="112" rx="10" fill="#eaf6f1" stroke="#cedae7"/>
+<text x="1006" y="772" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="26" fill="#173448">聚合为一行 29 列</text>
+<text x="1006" y="809" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">分类器只读可见特征</text>
+<text x="48" y="898" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-size="21" fill="#173448">每条需求重新抽取噪声。开发与测试共享任务扰动，各自另有独立噪声。</text>
+</svg>

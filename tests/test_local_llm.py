@@ -21,10 +21,10 @@ from effort_predictor.pipeline import analyze_document
 class LocalLLMTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (ROOT/'需求文档模型/银行业务需求说明书_姓名脱敏版.docx').is_file():
+        if not (ROOT/'pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx').is_file():
             raise unittest.SkipTest('银行原件未包含在代码迁移包中；本地证据检查需授权原件。')
         cls.cfg=load_config()
-        cls.analysis=analyze_document(ROOT/'需求文档模型/银行业务需求说明书_姓名脱敏版.docx','LLM-TEST','SYS-PL-001',cls.cfg)
+        cls.analysis=analyze_document(ROOT/'pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx','LLM-TEST','SYS-PL-001',cls.cfg)
 
     def test_business_schema_excludes_application_owned_fields(self):
         schema=business_schema()

@@ -14,6 +14,8 @@ outputs/runs/*
 logs/*
 !**/.gitkeep
 !data/labels/labels_template.csv
+!data/labels/worklog_scope_template.csv
+!data/labels/worklogs_template.csv
 !data/labels/demo_historical_estimate.csv
 
 .idea/
@@ -33,17 +35,19 @@ data/public_candidates/
 models/adapters/
 outputs/api/
 
-# Generated assets and dependency caches stay local. Keep a small reproducible example.
-outputs/*
-!outputs/.gitkeep
-!outputs/readme_example/
-outputs/readme_example/*
-!outputs/readme_example/report.md
-!outputs/readme_example/requirement.json
-!outputs/readme_example/features.json
-!outputs/readme_example/evidence.json
-!outputs/readme_example/prediction.json
-!outputs/readme_example/classifier_input.json
+# Keep local originals, ledger exports, OCR and reviewer notes off GitHub.
+/outputs/*
+!/outputs/.gitkeep
+/data/manifests/*
+!/data/manifests/.gitkeep
+!/data/manifests/manifest_template.csv
+!/data/manifests/demo.csv
+/data/reviews/
+/data/photos/
+/data/labels/*.json
+/data/system_profiles/*.local.json
+/pipeline/data/reference/*
+!/pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx
 
 # Downloaded weights, installers and credentials are not project source.
 *.gguf
@@ -55,3 +59,10 @@ outputs/readme_example/*
 *.key
 .aws/
 .codex/
+
+# Legacy local paths and experiment caches
+/models/
+/logs/
+/data/splits/
+/data/processed/
+/data/interim/

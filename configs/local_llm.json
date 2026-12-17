@@ -69,7 +69,7 @@
     "backend": "openai-local",
     "base_url": "http://127.0.0.1:8080/v1",
     "model_id": "qwen3-8b-local",
-    "local_model_path": "models/pretrained/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf",
+    "local_model_path": "llm/models/pretrained/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf",
     "revision_note": "Qwen/Qwen3-8B-GGUF@7c41481f57cb95916b40956ab2f0b139b296d974;Q4_K_M;sha256:d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
     "device": "vulkan",
     "max_input_tokens": 8192,

@@ -1,85 +1,33 @@
-# 需求基础模型 model_bank
+# model_bank · 银行需求工作量分析
 
-对银行需求文档进行业务分析，输出开发、测试工作量档位。
+一份需求对应一行特征。目标是给出开发、测试各自的工作量区间，并能回查原文依据。**当前阶段先收集和复核 50 份需求。** 现有 18 份公开候选中，已通过双角色工时审核的有 0 份。尚无真实业务测试成绩。
 
-模型流程：**Qwen3-8B抽取业务JSON → 程序生成31列特征 → 开发/测试两个CatBoost分类器**。
+## 先看一份文档
 
-## Environment
-
-- Python **3.11（推荐）或3.12**；本地验证版本为3.11.3。
-- 默认案例只需`requirements.txt`，支持Windows/Linux。
-- 真实LLM推断/QLoRA使用Linux NVIDIA GPU环境，选择带**CUDA版PyTorch**的AutoDL镜像；建议单卡24GB起步，仍需短跑测显存。
-- GPU依赖由`requirements-autodl.txt`固定：Transformers 4.57.1、PEFT 0.17.1、Accelerate 1.10.1、bitsandbytes 0.48.1。脚本复用镜像torch，不覆盖成CPU版。
-
-## Installation
+Python 3.11 或 3.12。进入仓库根目录，在虚拟环境运行以下命令。
 
 ```bash
-git clone https://github.com/sgd7777/model_bank.git
-cd model_bank
 python -m pip install -r requirements.txt
-python -m pip install -e .
-```
-
-建议使用独立Python环境；以下命令中的`python`均指已安装本项目依赖的解释器。无需复制作者的`.venv`、安装缓存或模型下载碎片。
-
-## Run the example
-
-```bash
 python run.py demo
+python classifier/scripts/review_features.py --input pipeline/outputs/demo --output data/reviews/demo.csv
 ```
 
-输入：[银行脱敏需求文档](需求文档模型/银行业务需求说明书_姓名脱敏版.docx)。输出位于`outputs/demo/`，包括业务JSON、原文证据、31列特征、预测JSON和`report.md`。
+`demo` 用内置脱敏样例和规则检查流程。`pipeline/outputs/demo/` 下有业务结构、原文证据和特征。`data/reviews/demo.csv` 是可编辑的十维复核表，重复导出需改文件名。未加载训练好的分类器时，正式预测为 `null`。`heuristic_demo` 只演示分档。
 
-**此命令使用规则后端演示流程，不下载或运行LLM。** 当前例子提取5项业务变更、6条规则、4个产品、1条业务路径；正式分类器尚未训练，预测为`null`，M/S仅是单独的人工规则演示。
+## 一层抽取，两路估算
 
-## Download the LLM and analyze documents
-
-Hugging Face基座为 **[Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B)**。在上述CUDA PyTorch环境安装GPU依赖并下载一次：
-
-```bash
-python -m pip install -r requirements-autodl.txt
-python deploy/download_hf_model.py
-python run.py predict --document "需求文档模型/银行业务需求说明书_姓名脱敏版.docx" --extractor qwen-local --config configs/autodl.local.json
+```text
+需求文档 → 隔离历史工时 → Qwen3-8B → 业务 JSON 与原文证据
+                                          ↓
+估算时已知的系统档案 ───────────→ 校验、聚合为一行特征
+                                   ├─ 开发分类器 → 开发人天区间
+                                   └─ 测试分类器 → 测试人天区间
 ```
 
-下载脚本固定基座commit，权重放入`models/pretrained/Qwen3-8B/`，自动生成`configs/autodl.local.json`。默认NF4四位推断。公开模型通常无需Token；实际需要鉴权时只在本机配置只读`HF_TOKEN`。长文超出预算会拒绝，需先按审核业务边界分块。
+| 入口 | 用途 |
+| --- | --- |
+| [数据](data/README.md) | 需求台账、两列独立工时、系统档案和模拟对照 |
+| [LLM](llm/README.md) | 使用 [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) 抽取变更、规则、对象和业务路径。真实推断需另备权重 |
+| [两个分类器](classifier/README.md) | 共用当前 31 列输入，各按对应角色的标签拟合。可比较逻辑回归与 CatBoost |
 
-## Train and evaluate
-
-整个数据集按文档台账批量处理：**N份需求 → N行31列特征**。训练和测试使用相同输入结构，需求/家族相互隔离；工时标签独立关联，不输入LLM。
-
-先按[数据准备说明](docs/README_输入输出与训练测试.md)生成`data/splits/`并核验双角色标签，再训练CPU分类器：
-
-```bash
-python run.py train --split-dir data/splits --config configs/autodl.local.json --model-dir models/trained/v001
-python run.py evaluate --data data/splits/test/requirements.jsonl --model-dir models/trained/v001 --output outputs/eval/test.json
-python run.py predict --document "需求文档模型/银行业务需求说明书_姓名脱敏版.docx" --extractor qwen-local --model-dir models/trained/v001
-```
-
-LLM抽取的可选QLoRA使用另一个入口；先准备审核后的业务JSON标注：
-
-```bash
-python scripts/train_lora.py --config configs/lora_qlora.local.json --dry-run --check-tokenizer
-python scripts/train_lora.py --config configs/lora_qlora.local.json
-```
-
-分类器主要评价Macro-F1、错档距离和严重低估率；抽取层评价JSON/契约、规则、事实及证据。当前公开候选缺少核验双工时标签，尚不具备正式训练条件；未报告真实业务准确率或GPU训练成功。
-
-## Documentation
-
-- [输入输出、31列聚合、数据划分和指标](docs/README_输入输出与训练测试.md)
-- [完整训练与推断手册](docs/需求基础模型完整训练与推断手册.md)
-- [特征字典](docs/特征字典.md) · [200元租卡执行单](docs/200元租卡执行单.md)
-
-<details>
-<summary>整体框架与训练测试流程图（点击展开）</summary>
-
-![需求文档分析流程](docs/images/requirement_pipeline.png)
-
-![训练验证测试流程](docs/images/training_workflow.png)
-
-可编辑源文件：[分析流程](docs/images/requirement_pipeline.mmd)、[训练流程](docs/images/training_workflow.mmd)。首页使用PNG显示，不依赖Mermaid在线渲染。
-
-</details>
-
-<details>
+[十个复核维度和三周计划](classifier/docs/特征复核与三周计划.md) · [单份、批量与训练测试](pipeline/README.md) · [输入输出和指标](pipeline/docs/输入输出示例.md) · [部署与内网迁移](deploy/README.md)

@@ -13,7 +13,7 @@ if __name__=='__main__':
     parser.add_argument('--requirement-id',default='REQ-CLIENT')
     parser.add_argument('--system-id',default='unknown')
     parser.add_argument('--as-of')
-    parser.add_argument('--output',default='outputs/api_client_response.json')
+    parser.add_argument('--output',default='pipeline/outputs/api_client_response.json')
     args=parser.parse_args();path=Path(args.document)
     headers={'Content-Type':'application/octet-stream','X-File-Name':quote(path.name),
              'X-Requirement-Id':quote(args.requirement_id),'X-System-Id':quote(args.system_id)}

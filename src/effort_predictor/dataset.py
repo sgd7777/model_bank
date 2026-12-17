@@ -44,6 +44,9 @@ def load_manifest(path: Path, label_path: Path | None = None) -> list[dict]:
             raise ValueError("需求ID必须唯一，family_id不能为空。")
         seen.add(row["requirement_id"])
         label = labels.get(row["requirement_id"], {})
+        label_version = label.get("document_version")
+        if label_version and label_version != row.get("document_version"):
+            raise ValueError(f"需求 {row['requirement_id']} 的文档版本与工时标签版本不同。")
         for key in ("label_kind", "scope_version", "label_quality", "label_recorded_at", "label_confirmed_at", "label_source", "source_locator"):
             row[key] = label.get(key, "unknown" if key == "label_kind" else "")
         for role in ROLES:

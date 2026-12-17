@@ -62,7 +62,7 @@ def smoke_server(config):
     try:
         with build_opener(ProxyHandler({})).open(req,timeout=settings.get('timeout_seconds',120)) as response:value=json.load(response)
     except OSError as e:
-        raise ValueError('本地模型服务不可用，请先启动 scripts/start_local_llm.ps1：'+str(e)) from e
+        raise ValueError('本地模型服务不可用，请先启动 llm/scripts/start_local_llm.ps1：'+str(e)) from e
     content=value['choices'][0]['message']['content']
     ready=json.loads(content)
     if ready!={'ready':True}:raise ValueError('模型连通，但未通过最小JSON检查：'+content)
@@ -78,13 +78,13 @@ def deployment_status(config):
     expected=5027783488
     chunks=path.parent/(path.name+'.chunks')
     cached=sum(p.stat().st_size for p in chunks.iterdir() if p.is_file()) if chunks.exists() else 0
-    receipt_path=ROOT/'outputs/deployment/model_asset.json'
+    receipt_path=ROOT/'llm/outputs/deployment/model_asset.json'
     receipt=read_json(receipt_path) if receipt_path.exists() else None
     verified=bool(path.is_file() and path.stat().st_size==expected and receipt and receipt.get('sha256')=='d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785')
     result={'model_file':str(path),'expected_bytes':expected,'downloaded_range_bytes':min(cached,expected),
             'download_progress':round(min(cached,expected)/expected,4),'weights_verified':verified,
             'status':'weights_ready' if verified else 'downloading_or_not_started','server_ready':False}
-    status_path=ROOT/'outputs/deployment/download_status.json'
+    status_path=ROOT/'llm/outputs/deployment/download_status.json'
     if status_path.is_file() and not verified:
         saved=read_json(status_path)
         result['last_download_state']=saved.get('state')

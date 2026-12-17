@@ -1,0 +1,6 @@
+/data/public_sources/*
+!/data/public_sources/.gitkeep
+/data/public_candidates/*
+!/data/public_candidates/.gitkeep
+/outputs/*
+!/outputs/.gitkeep

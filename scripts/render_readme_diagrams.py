@@ -6,11 +6,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'docs/images'
+OUT=ROOT/'pipeline/docs/images'
 
 
 class Diagram:
-    def __init__(self,width,height,title,subtitle):
+    def __init__(self,width,height,title,subtitle,*,output=None):
+        self.output = output or OUT
         self.width,self.height,self.scale=width,height,2
         self.image=Image.new('RGB',(width*2,height*2),'#f6f8fc')
         self.draw=ImageDraw.Draw(self.image)
@@ -62,9 +63,9 @@ class Diagram:
         self.svg.append('<polyline points="'+' '.join(f'{x},{y}' for x,y in points)+'" fill="none" stroke="#526a80" stroke-width="2" marker-end="url(#arrow)"'+(' stroke-dasharray="7 5"' if dashed else '')+'/>')
 
     def save(self,name):
-        OUT.mkdir(parents=True,exist_ok=True)
-        self.image.save(OUT/(name+'.png'),optimize=True)
-        (OUT/(name+'.svg')).write_text('\n'.join(self.svg+['</svg>']),encoding='utf-8')
+        self.output.mkdir(parents=True,exist_ok=True)
+        self.image.save(self.output/(name+'.png'),optimize=True)
+        (self.output/(name+'.svg')).write_text('\n'.join(self.svg+['</svg>']),encoding='utf-8')
 
 
 def pipeline():

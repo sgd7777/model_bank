@@ -1,14 +1,16 @@
-# 数据目录
+# 数据与标注
 
-- raw/：待估算时点的原始 DOCX 快照，保留原件，不覆盖。现有案例仍在根目录的“需求文档模型”中，台账直接引用它。
-- labels/：独立标签台账，预计与实际分开；未记录留空，确认零投入才填 0。
-- manifests/：关联需求、文档路径、家族、时点、系统和标签的批处理台账。
-- interim/：未来批量解析缓存；当前单案例的中间结果随 outputs/demo 保存。
-- processed/：由 prepare 生成的需求级特征 JSONL；这一层才允许关联标签。
-- splits/train/、validation/、test/：由 split 生成，禁止手工复制同一需求到不同分区。
-- splits/quarantine/：跨时间边界的家族/重复文档，或标签在截止日之后才可用的记录。
-- extraction_annotations/：未来人工审核的“文档块 → 结构化JSON”配对，供LLM抽取评测/微调；不混入工时标签。
+先固定需求版本、系统和估算时点。一份能独立核对投入的需求对应一个 ID，同一需求的多个版本共用家族 ID。示例中的历史预计值待核实，不能混进正式样本。
 
-唯一真实案例目前是 demo，标签口径和确认时间尚未核验，不能直接进入正式训练。不会生成填满训练和测试目录的假样本。模板台账只含表头；时间必须含时区，示例格式为 2026-06-11T10:00:00+08:00。
+| 内容 | 使用位置 |
+| --- | --- |
+| 需求文件与版本 | 原件放 `data/raw/`，按[台账模板](manifests/manifest_template.csv)登记。单份支持 DOCX、文本 PDF、UTF-8 TXT、MD 和 PURE XML |
+| 照片与扫描件 | 原图放 `data/photos/`，转成可编辑文档后按页复核表格、金额、否定词及例外。留存页码，模糊处标为待确认 |
+| 业务特征复核 | [按十个维度核对](../classifier/docs/特征复核与三周计划.md)。复核 CSV 留在 `data/reviews/`，已审业务 JSON 放在 `llm/data/extraction_annotations/` |
+| 系统背景 | 依据[系统档案模板](system_profiles/profiles_template.json)登记估算时可用的耦合、环境、回归等信息 |
+| 两列工时 | 分别记录开发和测试总人时。参见[标签模板](labels/labels_template.csv)、[工时明细](labels/worklogs_template.csv)及[范围审核](labels/worklog_scope_template.csv) |
+| 真实与模拟 | [真实来源及审核](real/README.md)与[模拟实验](simulation/README.md)单独管理。模拟结果只验证分类方法 |
 
-跨系统完整留出实验尚需后续独立组织；当前实现了时间/家族/完全重复文本隔离，以及评价时按系统分组。相近但不完全相同的文档需人工赋相同 family_id。
+一个人工作 4 小时计 4 人时，两人各工作 4 小时计 8 人时。缺失留空，确认零投入才填 0。`actual` 表示实际投入，`estimated` 表示历史估算。两种口径分开训练。统一归属单元测试、联调、回归、缺陷修复等活动，每条明细只计算一次。
+
+`pipeline/data/processed/` 与 `pipeline/data/splits/` 由命令生成。近重复需求手工归入同一需求家族。分区时同时隔离家族、重复文本和确认时间过晚的标签。详见[数据规范](real/docs/数据规范与训练流程.md)。

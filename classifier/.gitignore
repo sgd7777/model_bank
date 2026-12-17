@@ -1,0 +1,6 @@
+/outputs/*
+!/outputs/README.md
+!/outputs/.gitkeep
+!/outputs/models/
+/outputs/models/*
+!/outputs/models/.gitkeep

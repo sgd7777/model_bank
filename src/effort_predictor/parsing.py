@@ -11,6 +11,7 @@ from .common import PARSER_VERSION
 NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
       "a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
 W = "{" + NS["w"] + "}"
+SUPPORTED_DOCUMENT_SUFFIXES = frozenset((".docx", ".pdf", ".txt", ".md", ".xml"))
 
 
 def paragraph_text(node: ET.Element) -> str:

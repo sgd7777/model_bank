@@ -26,7 +26,7 @@ from effort_predictor.pipeline import analyze_document, predict_document
 from effort_predictor.sanitization import sanitize_document
 from effort_predictor.validation import validate_ir
 
-SAMPLE = ROOT / "需求文档模型/银行业务需求说明书_姓名脱敏版.docx"
+SAMPLE = ROOT / "pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx"
 
 
 class PipelineTests(unittest.TestCase):
