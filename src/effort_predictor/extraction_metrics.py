@@ -15,12 +15,12 @@ def _report(tp, fp, fn):
 
 
 def _pairs(rows, gold):
-    def index(values):
+    def index(values, *, allow_empty=False):
         result = {r["request_id"]: r for r in values}
-        if not result or len(result) != len(values) or "" in result:
+        if (not result and not allow_empty) or len(result) != len(values) or "" in result:
             raise ValueError("需要唯一且非空的需求编号。")
         return result
-    results, reference = index(rows), index(gold)
+    results, reference = index(rows, allow_empty=True), index(gold)
     if set(results) - set(reference):
         raise ValueError("实验结果含未纳入复核的问题。")
     if any(r.get("review_status") != "verified" for r in reference.values()):
@@ -43,6 +43,7 @@ def score_extraction(results, gold):
     }
     totals = {k: Counter() for k in selectors}
     errors = {}
+    targets = Counter()
     evaluations = []
     for output, expected in pairs:
         valid = bool(output and output.get("complete") is True)
@@ -54,6 +55,7 @@ def score_extraction(results, gold):
         for feature, target in expected.get("features", {}).items():
             if not feature.startswith("fx_") or type(target) not in (int, float):
                 continue
+            targets[feature] += 1
             available = output.get("features", {}).get(feature) if valid else None
             if type(available) in (float, int):
                 errors.setdefault(feature, []).append(abs(available - target))
@@ -63,7 +65,9 @@ def score_extraction(results, gold):
     return {"requests": len(pairs), "valid_requests": count, "valid_rate": count / len(pairs),
             "exact_item_set_rate": mean(r["exact_item_set"] for r in evaluations),
             "micro": {k: _report(**totals[k]) for k in selectors},
-            "count_mae": {k: {"mae": mean(v), "evaluated": len(v)} for k, v in errors.items()},
+            "count_mae": {k: {"mae": mean(errors[k]) if k in errors else None,
+                             "evaluated": len(errors.get(k, ())), "annotated": n}
+                          for k, n in targets.items()},
             "per_request": evaluations}
 
 
@@ -71,12 +75,22 @@ def score_retrieval(rows):
     if not rows or any(row.get("review_status") != "verified" for row in rows):
         raise ValueError("需要已复核的检索标注。")
     scores = []
+    no_answer = []
     for row in rows:
-        relevant = set(row["relevant"])
-        retrieved = row["retrieved"]
-        if not relevant or not isinstance(retrieved, list) or len(retrieved) != len(set(retrieved)):
-            raise ValueError("检索标注需有相关片段且检索结果不得重复。")
+        relevant, retrieved = row["relevant"], row["retrieved"]
+        for ids in (relevant, retrieved):
+            if (not isinstance(ids, list) or not all(isinstance(i, str) and i.strip() for i in ids)
+                    or len(ids) != len(set(ids))):
+                raise ValueError("相关片段和检索结果需由不重复的非空片段 ID 组成。")
+        if not relevant:
+            no_answer.append(bool(retrieved))
+            continue
+        relevant = set(relevant)
         ranks = [rank for rank, key in enumerate(retrieved, 1) if key in relevant]
         scores.append((len(ranks) / len(relevant), bool(ranks), 1 / ranks[0] if ranks else 0.0))
-    recall, hit, rr = zip(*scores)
-    return {"queries": len(scores), "recall_at_k": mean(recall), "hit_at_k": mean(hit), "mrr_at_k": mean(rr)}
+    recall, hit, rr = zip(*scores) if scores else ((), (), ())
+    return {"queries": len(rows), "answerable_queries": len(scores),
+            "no_answer_queries": len(no_answer),
+            "recall_at_k": mean(recall) if recall else None,
+            "hit_at_k": mean(hit) if hit else None, "mrr_at_k": mean(rr) if rr else None,
+            "no_answer_false_context_rate": mean(no_answer) if no_answer else None}

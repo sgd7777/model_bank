@@ -1,8 +1,36 @@
 # AutoDL 部署与内网迁移
 
-当前项目使用 Python 3.12 和镜像内的 PyTorch 2.8.0+cu128。Qwen3-30B-A3B 在单卡上按 BF16 加载完整权重，两个 BGE 模型使用本地文件。安装过程不下载权重、不覆盖基础镜像的 Torch，也不启动模型推理。
+当前方案用固定权重做本地推理和 RAG 实验。Qwen3-30B-A3B、BGE-M3 和 BGE-reranker-v2-m3 的权重已下载并完成公开资料冒烟检查。开发和测试人天的两棵决策树已实现训练与推断接口，正式训练和业务精度评估仍待人工核验数据。本轮使用现有权重，无微调环节。
 
-## 已有服务器
+## 服务器与运行环境
+
+| 项目 | 已记录配置 | 来源 |
+| --- | --- | --- |
+| 操作系统与架构 | Ubuntu 22.04.5 LTS，Linux x86_64 | 历史服务器检查 |
+| GPU | NVIDIA RTX 6000D，单卡总显存 85,651 MiB | 历史服务器检查 |
+| 数据盘 | 150 GB | 历史服务器检查 |
+| NVIDIA 驱动 | 595.71.05，`nvidia-smi` 报告 CUDA 13.2 | 历史服务器截图 |
+| Python | 3.12.3 | 历史服务器检查 |
+| PyTorch | 2.8.0+cu128，`torch.version.cuda` 为 12.8 | 已验镜像，部署脚本校验 |
+| Transformers / Accelerate | 4.57.6 / 1.10.1 | Linux 依赖锁 |
+| safetensors / Hugging Face Hub / SentencePiece | 0.8.0 / 0.36.2 / 0.2.3 | Linux 依赖锁 |
+| scikit-learn | 1.6.1，训练开发和测试两棵决策树。离线推断读取导出的树节点 | Linux 依赖锁 |
+
+CUDA 13.2 指驱动报告的最高支持版本。CUDA 12.8 是此次 PyTorch 构建所对应的版本，也是部署脚本核验的版本。独立 CUDA Toolkit 的 `nvcc` 版本未记录。表中服务器状态来自历史记录，库版本来自仓库依赖锁。更换实例后可用下方命令重新采集。[NVIDIA 驱动与 CUDA 说明](https://docs.nvidia.com/datacenter/tesla/drivers/latest/cuda-toolkit-driver-and-architecture-matrix.html) · [PyTorch 2.8.0 构建版本](https://pytorch.org/get-started/previous-versions/#v280) · [依赖锁](../requirements-linux312.txt)
+
+## 权重和实际调用分工
+
+三个目录均位于 `/root/autodl-tmp/model_weights`，推理时从本地读取。`MODEL_WEIGHTS_ROOT` 可覆盖这个父目录。
+
+| 本地权重目录 | 加载方式 | 流水线中的作用 |
+| --- | --- | --- |
+| `Qwen3-30B-A3B` | Transformers，GPU `cuda:0`，完整 BF16，16 个 safetensors 权重分片 | 读取需求分片和可选的个贷上下文，生成带原文引用的工作项 JSON |
+| `bge-m3` | Transformers，CPU FP32 | 把检索问题和知识片段编码为 1024 维 L2 归一化向量，提供密集召回分数 |
+| `bge-reranker-v2-m3` | Transformers，CPU FP32 | 对候选的查询与知识片段逐对打相关性分数，选择送给 Qwen 的上下文 |
+
+历史公开资料测试中，Qwen 峰值已分配显存约 56.9 GiB。实际显存峰值随待处理分片长度与生成长度变化。BGE 处理知识检索，工作项经程序校验后再聚合为训练特征。可追溯模型输入输出见[模型方法](../docs/model-method.md)。代码入口见[离线模型加载器](../src/effort_predictor/offline_models.py)。
+
+## 目录与复核命令
 
 | 用途 | 路径 |
 | --- | --- |
@@ -20,18 +48,24 @@ cd /root/autodl-tmp/model_to_gzb
 export MODEL_WEIGHTS_ROOT=/root/autodl-tmp/model_weights
 export WHEEL_DIR=/root/autodl-tmp/wheelhouse312
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+nvidia-smi
+.venv-autodl/bin/python -c 'import sys, torch; print(sys.version); print("torch", torch.__version__, "torch.version.cuda", torch.version.cuda); print("CUDA available", torch.cuda.is_available()); print("CUDA device", torch.cuda.get_device_name(0) if torch.cuda.is_available() else None)'
 .venv-autodl/bin/python -m pip check
 .venv-autodl/bin/python deploy/scripts/check_wheels.py --dir "$WHEEL_DIR"
 .venv-autodl/bin/python run.py research doctor
 ```
 
-`doctor` 检查权重文件结构和包版本。中文文档抽取、向量召回和重排需要另行运行真实推理实验，检查通过不代表完成精度评估。
+`doctor` 检查权重文件结构和已安装包的版本。`smoke` 使用一份已授权的脱敏文档片段，验证 Qwen 生成、BGE 向量和重排均可调用。业务效果使用独立的人工标注和人天数据评估。
+
+```bash
+.venv-autodl/bin/python run.py research smoke --document /path/to/approved-document.md
+```
 
 在 PyCharm 的 SSH 解释器中选上表的项目解释器，工作目录设为远程项目根目录。SFTP 仅同步代码与配置。排除 `.idea`、`.git`、`.venv*`、`训练文档`、原始资料、索引、模型、标签、实验输出及私有配置，关闭删除远端多余文件的选项。请单独交接获准用于目标环境的数据。
 
 ## 新环境安装与补缺
 
-在已准备相同基础镜像的机器上运行。`--offline` 是默认模式。脚本优先采用 `WHEEL_DIR`，否则查找现有服务器目录，再回落到项目的 `deploy/outputs/linux312`。缺包、平台或哈希不符会停止安装。
+在已准备相同基础镜像的机器上运行。`--offline` 是默认模式。脚本优先采用 `WHEEL_DIR`，否则查找现有服务器目录，再回落到项目的 `deploy/outputs/linux312`。缺包、平台或哈希不符会停止安装。安装时继承镜像内的 Torch，模型权重由独立目录提供。
 
 ```bash
 cd /root/autodl-tmp/model_to_gzb

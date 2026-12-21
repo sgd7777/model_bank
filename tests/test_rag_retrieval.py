@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -78,6 +78,23 @@ class RetrievalTest(unittest.TestCase):
         self.assertEqual(keys[0], keys[1])
         self.models.embed.side_effect = AssertionError("cache not reused")
         self.assertEqual(indexes[0].vectorize(), keys[0])
+
+    def test_cache_publication_retries_temporary_permission_error(self):
+        index = KnowledgeIndex(self.root, "A", self.models)
+        replace = Path.replace
+        denied = []
+
+        def replace_once(source, target):
+            if source.suffix == ".npz" and not denied:
+                denied.append(target)
+                raise PermissionError("destination held by a reader")
+            return replace(source, target)
+
+        with patch.object(Path, "replace", replace_once):
+            key = index.vectorize()
+        self.assertEqual(len(denied), 1)
+        self.assertEqual(index.vectorize(), key)
+        self.models.embed.assert_called_once()
 
     def test_reranking_respects_candidates_and_rejects_invalid_scores(self):
         index = KnowledgeIndex(self.root, "A", self.models)

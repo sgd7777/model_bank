@@ -16,7 +16,7 @@ def parser():
     cli = argparse.ArgumentParser(prog="run.py research")
     cli.add_argument("--config", type=Path, default=DEFAULT)
     sub = cli.add_subparsers(dest="action", required=True)
-    for action in ("doctor", "smoke", "build-corpus", "search", "plan", "extract",
+    for action in ("doctor", "smoke", "build-corpus", "search", "plan", "extract", "feature-schema",
                    "score-extraction", "score-retrieval", "train", "predict", "evaluate"):
         cmd = sub.add_parser(action)
         cmd.add_argument("--output", type=Path)
@@ -93,7 +93,10 @@ def main(argv=None):
         out = args.output or ROOT / config["output_dir"] / (action + ".json")
         weights = getattr(args, "weights", None) or Path(os.environ.get("MODEL_WEIGHTS_ROOT", config["model_weights_root"]))
         corpus = getattr(args, "corpus", None) or ROOT / config["corpus_dir"]
-        if action == "doctor":
+        if action == "feature-schema":
+            from .research_pipeline import describe_feature_schema
+            result = describe_feature_schema()
+        elif action == "doctor":
             result = doctor(weights)
         elif action == "smoke":
             from .research_pipeline import prepare

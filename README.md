@@ -2,6 +2,19 @@
 
 本项目从软件改造需求中抽取带有原文证据的工作项，再生成技术复杂度和 NESMA 候选特征。当前主流程使用 AutoDL 已部署的 **Qwen3-30B-A3B 完整 BF16 权重**，通过本地 Transformers 加载。个贷资料参与抽取前的检索。下游实现了开发和测试两个独立的决策树，当前六份需求用于核对入口和流程。
 
+## 服务器与模型
+
+已验证的 AutoDL 环境为 Ubuntu 22.04.5、Python 3.12.3、RTX 6000D（85,651 MiB）、PyTorch 2.8.0+cu128、Transformers 4.57.6。历史截图中 NVIDIA 驱动为 595.71.05，`nvidia-smi` 显示 CUDA 13.2，项目的 Torch CUDA 构建版本为 12.8。完整依赖和复核命令见[服务器与运行环境](deploy/README.md#服务器与运行环境)。
+
+| 模型 | 运行方式 | 用途 |
+| --- | --- | --- |
+| Qwen3-30B-A3B | 完整 BF16 权重，GPU | 从需求正文生成带引文的工作项 |
+| BGE-M3 | CPU，1024 维向量 | 表示查询与个贷知识片段 |
+| BGE-reranker-v2-m3 | CPU | 对查询和候选知识片段逐对重排 |
+| 开发与测试决策树 | 两个独立分类器，待正式训练 | 接收经复核的需求级特征，分别输出人天档位 |
+
+当前使用冻结的模型权重。抽取优化通过语料、提示、检索和校验完成。
+
 ## 总体架构
 
 ![文档解析、检索增强抽取、人工复核与双决策树](docs/figures/system-architecture.svg)
@@ -21,7 +34,8 @@
 
 - **Qwen** 在 GPU 上运行，使用完整 BF16 权重和非思考模式。提示包含统一抽取规则、当前正文，以及按模式选择的个贷先验和检索片段。Qwen3-30B-A3B 是 MoE 模型，总参数 30.5B，每个 token 激活约 3.3B。[Qwen 官方模型卡](https://huggingface.co/Qwen/Qwen3-30B-A3B)
 - **RAG** 在 CPU 上用 BGE-M3 生成 1024 维归一化向量，与 BM25 结果融合，再用 BGE-reranker-v2-m3 重排。默认给 Qwen 最多四个片段。[BGE-M3](https://huggingface.co/BAAI/bge-m3) · [BGE 重排模型](https://huggingface.co/BAAI/bge-reranker-v2-m3)
-- **特征** 共 24 个。14 个技术工作项计数，四个工作项与系统范围计数，五个功能点类型计数，一个 NESMA 候选加权分。模型权重、推理设置、入库清单、字段字典、实际例子和评估方案详见[模型方法](docs/model-method.md)。
+- **特征** 每份有效需求固定 24 列。Qwen 每段产生零到多个工作项，程序再用这些工作项计数。14 列记录技术工作项，4 列记录工作项总数及系统范围，5 列记录 NESMA 类型，1 列记录加权候选分。[输入到输出的算例与完整列字典](docs/model-method.md#3-qwen-从输入到-24-列输出)
+- **RAG 优化** 用现有语料构建基线，优先检查业务词缺失、分片后半段召回和无相关片段时的误注入。检索指标和功能抽取指标分开对照。[入库依据与优化计划](docs/model-method.md#6-冻结模型时如何改进-rag)
 
 ## 入口与代码位置
 
@@ -38,6 +52,7 @@
 ```powershell
 .\.venv\Scripts\python.exe run.py research plan --retrieve --output llm/outputs/research/rag-plan-bm25.json
 .\.venv\Scripts\python.exe run.py research search --query "五级分类调整 审批" --k 4
+.\.venv\Scripts\python.exe run.py research feature-schema
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 

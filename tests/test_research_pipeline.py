@@ -5,7 +5,10 @@ import unittest
 
 from effort_predictor.extraction_metrics import score_extraction, score_retrieval
 from effort_predictor.nesma import candidate_ledger
-from effort_predictor.research_pipeline import _consensus, _merge, decode, feature_values, prepare
+from effort_predictor.research_pipeline import (
+    _consensus, _merge, decode, describe_feature_schema, feature_values, prepare,
+    validate_feature_values,
+)
 
 
 class ResearchPipelineTests(unittest.TestCase):
@@ -16,6 +19,8 @@ class ResearchPipelineTests(unittest.TestCase):
         result = decode(json.dumps({"items": [item]}), blocks)
         self.assertEqual(result[0]["owner"], "个人信贷系统")
         self.assertEqual(feature_values(_merge(result * 2))["fx_candidate_fp"], 4)
+        spaced = {**item, "kind": " 查询 ", "action": " 新增 ", "fp": " EQ"}
+        self.assertEqual(decode(json.dumps({"items": [spaced]}), blocks), result)
         with self.assertRaisesRegex(ValueError, "逐字定位"):
             decode(json.dumps({"items": [{**item, "ref": "RAG-1"}]}), blocks)
         with self.assertRaisesRegex(ValueError, "对象名称"):
@@ -50,6 +55,31 @@ class ResearchPipelineTests(unittest.TestCase):
         self.assertAlmostEqual(report["micro"]["work_items"]["f1"], 2 / 3)
         retrieval = score_retrieval([{"review_status": "verified", "relevant": ["B", "C"], "retrieved": ["A", "B"]}])
         self.assertEqual((retrieval["recall_at_k"], retrieval["mrr_at_k"]), (0.5, 0.5))
+
+    def test_contract_and_missing_counts(self):
+        features = feature_values([])
+        self.assertEqual(len(features), 24)
+        self.assertEqual(list(features), describe_feature_schema()["columns"])
+        self.assertEqual(set(features.values()), {0})
+        with self.assertRaises(ValueError):
+            validate_feature_values({})
+        with self.assertRaisesRegex(ValueError, "工作项总数"):
+            validate_feature_values({**features, "fx_work_count": 1})
+        with self.assertRaisesRegex(ValueError, "加权分"):
+            validate_feature_values({**features, "fx_eq": 1})
+        report = score_extraction([], [{
+            "request_id": "A", "review_status": "verified", "items": [], "features": {"fx_work_count": 0},
+        }])
+        self.assertEqual(report["count_mae"]["fx_work_count"],
+                         {"mae": None, "evaluated": 0, "annotated": 1})
+
+    def test_no_answer_retrieval(self):
+        report = score_retrieval([
+            {"review_status": "verified", "relevant": [], "retrieved": ["A"]},
+            {"review_status": "verified", "relevant": [], "retrieved": []},
+        ])
+        self.assertEqual(report["no_answer_false_context_rate"], 0.5)
+        self.assertIsNone(report["recall_at_k"])
 
     def test_existing_loan_scope_isolation(self):
         folder = Path(__file__).resolve().parents[1] / "data/documents"

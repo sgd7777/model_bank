@@ -16,6 +16,7 @@ import numpy as np
 from .classification_metrics import classification_metrics
 from .common import digest, load_config, read_json, read_jsonl, write_json
 from .grading import band_range
+from .research_pipeline import FEATURE_SCHEMA_VERSION, validate_feature_values
 
 ROLES = ("development", "testing")
 MODEL_VERSION = "day-trees-v1"
@@ -71,6 +72,11 @@ def _matrix(rows: list[dict], names: list[str], fingerprint: str | None) -> np.n
         if row.get("pipeline_fingerprint") != fingerprint:
             raise ValueError("特征流水线版本不一致。")
         features = row["features"]
+        schema = (row.get("profile") or {}).get("feature_schema")
+        if schema is not None:
+            if schema != FEATURE_SCHEMA_VERSION:
+                raise ValueError("不支持该特征契约版本。")
+            validate_feature_values(features)
         if set(features) != set(names):
             raise ValueError("特征列不一致。")
         vector = [features[k] for k in names]

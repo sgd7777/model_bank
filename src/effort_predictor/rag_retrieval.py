@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
+from time import sleep
 from zipfile import BadZipFile
 from zlib import error as ZlibError
 
@@ -38,6 +39,18 @@ def _cached_vectors(cache, manifest, metadata):
         return vectors if _valid_vectors(vectors, metadata["count"]) else None
     except (OSError, EOFError, KeyError, ValueError, TypeError, BadZipFile, ZlibError):
         return None
+
+
+def _publish_cache_file(staged, destination):
+    # On Windows a simultaneous reader can hold the destination briefly.
+    for attempt in range(6):
+        try:
+            staged.replace(destination)
+            return
+        except PermissionError:
+            if attempt == 5:
+                raise
+            sleep(0.02 * (attempt + 1))
 
 
 class KnowledgeIndex:
@@ -75,8 +88,8 @@ class KnowledgeIndex:
                 temp = Path(staging)
                 np.savez_compressed(temp / cache.name, vectors=vectors)
                 write_json(temp / manifest.name, metadata)
-                (temp / cache.name).replace(cache)
-                (temp / manifest.name).replace(manifest)
+                _publish_cache_file(temp / cache.name, cache)
+                _publish_cache_file(temp / manifest.name, manifest)
         self.vectors = vectors
         return key
 

@@ -12,12 +12,22 @@ from .parsing import parse_document
 from .sanitization import has_label_text, sanitize_document
 
 VERSION = "evidence-v2"
+FEATURE_SCHEMA_VERSION = "evidence-counts-v1"
 LOAN_ID = "SYS-PL-001"
 LOAN = "个人信贷系统"
 KIND_COLUMNS = dict(zip(
     "界面 查询 规则 状态 审批 报表 集成 迁移 权限 配置 通知 导出 数据 物理表".split(),
     "ui query rule state approval report integration migration permission config notification export data table".split(),
 ))
+SUMMARY_COLUMNS = (
+    "fx_work_count", "fx_direct_system_count", "fx_external_peer_count",
+    "fx_unknown_owner_count", "fx_candidate_fp",
+)
+FEATURE_COLUMNS = (
+    *(f"fx_{column}" for column in KIND_COLUMNS.values()),
+    *(f"fx_{fp.lower()}" for fp in FP_WEIGHTS),
+    *SUMMARY_COLUMNS,
+)
 ACTIONS = {"新增", "调整", "移除"}
 ALIASES = {
     LOAN: LOAN, "个贷系统": LOAN, "个人贷款系统": LOAN, "个人贷款业务系统": LOAN,
@@ -134,6 +144,7 @@ def decode(raw, blocks):
         if peer and kind != "集成":
             raise ValueError("对端系统只用于集成项。")
         found.append({**item, "owner": _name(item["owner"]), "peer": peer,
+                      "kind": kind, "action": action, "fp": fp,
                       "ref": ref, "quote": quote, "object": object_name})
     return found
 
@@ -153,6 +164,30 @@ def _merge(items):
     return list(unique.values())
 
 
+def describe_feature_schema():
+    return {
+        "version": FEATURE_SCHEMA_VERSION,
+        "columns": list(FEATURE_COLUMNS),
+        "kind_columns": {kind: f"fx_{column}" for kind, column in KIND_COLUMNS.items()},
+        "fp_weights": FP_WEIGHTS,
+        "value_type": "non_negative_integer",
+    }
+
+
+def validate_feature_values(features):
+    if not isinstance(features, dict) or set(features) != set(FEATURE_COLUMNS):
+        raise ValueError("特征列与当前 24 列特征契约不一致。")
+    if any(type(value) is not int or value < 0 for value in features.values()):
+        raise ValueError("特征值必须是非负整数。")
+    if sum(features[f"fx_{column}"] for column in KIND_COLUMNS.values()) != features["fx_work_count"]:
+        raise ValueError("工作项总数与技术类别计数之和不一致。")
+    if features["fx_unknown_owner_count"] > features["fx_work_count"]:
+        raise ValueError("归属未知的工作项不能超过工作项总数。")
+    weighted = sum(features[f"fx_{fp.lower()}"] * weight for fp, weight in FP_WEIGHTS.items())
+    if weighted != features["fx_candidate_fp"]:
+        raise ValueError("候选功能点加权分与五类计数不一致。")
+
+
 def feature_values(items, *, nesma=None):
     nesma = candidate_ledger(items) if nesma is None else nesma
     kinds = Counter(item["kind"] for item in items)
@@ -164,7 +199,8 @@ def feature_values(items, *, nesma=None):
                     fx_external_peer_count=len(peers - direct),
                     fx_unknown_owner_count=sum(item["owner"] == UNKNOWN_SYSTEM for item in items),
                     fx_candidate_fp=nesma["weighted_total"])
-    return features
+    validate_feature_values(features)
+    return {column: features[column] for column in FEATURE_COLUMNS}
 
 
 def retrieve_sections(parts, index):
@@ -258,7 +294,8 @@ def extract(path, request_id, models, *, mode="prior", index=None, temperature=0
     checkpoint = models.weights / "Qwen3-30B-A3B"
     identity = [(p.name, digest(p.read_text(encoding="utf-8"))) for p in sorted(checkpoint.glob("*.json"))
                 if p.name in ("config.json", "tokenizer_config.json", "model.safetensors.index.json")]
-    profile = {"version": VERSION, "mode": mode, "temperature": temperature, "seeds": list(seeds),
+    profile = {"version": VERSION, "feature_schema": FEATURE_SCHEMA_VERSION,
+               "mode": mode, "temperature": temperature, "seeds": list(seeds),
                "prompt": digest([system, prior]), "model": "Qwen3-30B-A3B-bf16",
                "model_files": dict(identity), "corpus": index.corpus_id if index is not None else None}
     return {"request_id": request_id, "complete": len(completed) == len(seeds),

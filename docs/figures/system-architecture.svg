@@ -121,7 +121,7 @@
     <text x="63" y="832" class="part">推断与反馈</text>
     <text x="63" y="861" class="muted">训练完成后</text>
     <path d="M222 815V862" class="line"/>
-    <text x="246" y="847" class="muted">新需求同口径抽特征　→　输出双档位和决策路径　→　人工审查并记录实际人天（反馈待接入）</text>
+    <text x="246" y="847" class="muted">新需求同口径抽特征　→　输出开发与测试档位　→　人工审查并记录实际人天（反馈待接入）</text>
   </g>
   <text x="40" y="925" class="muted">备选实验（未接入当前流程）　扫描件 OCR　／　历史相似需求与人天检索　／　CatBoost 分类对照</text>
 </svg>
