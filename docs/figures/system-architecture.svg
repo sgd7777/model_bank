@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850"
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="952" viewBox="0 0 1400 952"
      role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">从需求文档到开发与测试人天档位</title>
   <desc id="desc">文档脱敏后按功能章节拆分。个贷分片可在抽取前使用先验与知识库。Qwen 输出带原文证据的工作项，程序校验后聚合技术计数与 NESMA 候选规模。复核后的特征与隔离的人天标签用于独立训练开发和测试决策树。两棵树尚未训练。</desc>
@@ -116,5 +116,12 @@
     <text x="945" y="720" class="part blue">开发与测试分别评估</text>
     <text x="945" y="756" class="muted">宏平均 Precision、Recall、F1 · 混淆矩阵</text>
   </g>
-  <text x="40" y="824" class="muted">备选实验（未接入当前流程）　扫描件 OCR　／　历史相似需求与人天检索　／　CatBoost 分类对照</text>
+  <g id="inference-feedback">
+    <rect x="40" y="800" width="1320" height="77" rx="6" fill="#f7f9fc" stroke="#c3cfdc" stroke-dasharray="7 6"/>
+    <text x="63" y="832" class="part">推断与反馈</text>
+    <text x="63" y="861" class="muted">训练完成后</text>
+    <path d="M222 815V862" class="line"/>
+    <text x="246" y="847" class="muted">新需求同口径抽特征　→　输出双档位和决策路径　→　人工审查并记录实际人天（反馈待接入）</text>
+  </g>
+  <text x="40" y="925" class="muted">备选实验（未接入当前流程）　扫描件 OCR　／　历史相似需求与人天检索　／　CatBoost 分类对照</text>
 </svg>
