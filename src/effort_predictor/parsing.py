@@ -84,6 +84,10 @@ def _extract_docx(raw: bytes) -> dict:
                  for i, n in enumerate(sorted(n for n in z.namelist() if n.startswith("word/media/")), 1)]
         if media:
             issues.append("images_unread_requires_ocr")
+        embedded_objects = (any(n.startswith("word/embeddings/") and not n.endswith("/") for n in z.namelist())
+                            or root.find(".//w:object", NS) is not None)
+        if embedded_objects:
+            issues.append("embedded_objects_not_parsed")
         if root.find(".//w:txbxContent", NS) is not None:
             issues.append("textbox_reading_order_requires_review")
         if root.find(".//w:ins", NS) is not None or root.find(".//w:del", NS) is not None:
@@ -91,6 +95,8 @@ def _extract_docx(raw: bytes) -> dict:
         if any(n.startswith(("word/header", "word/footer")) and n.endswith(".xml") for n in z.namelist()):
             issues.append("headers_footers_excluded")
     if not blocks:
+        if embedded_objects:
+            raise ValueError("DOCX 无可读取的正文，内嵌工作簿或附件请转为普通表格或文字。")
         if media:
             raise ValueError("DOCX 仅检测到图片，未提取到正文或表格文字，请先 OCR 并核对。")
         raise ValueError("没有解析到正文或表格文字，不能输出零工作量。")
@@ -184,6 +190,8 @@ def parse_document(path: Path) -> dict:
     """Extract text and report unread images. Reject unextractable non-empty PDF pages."""
     path = Path(path)
     suffix = path.suffix.lower()
+    if suffix in {".xls", ".xlsx", ".xlsm", ".xlsb", ".csv"}:
+        raise ValueError("当前需求入口不读工作簿或 CSV，请把相关内容转为普通 DOCX 表格或 Markdown。")
     if suffix not in SUPPORTED_DOCUMENT_SUFFIXES:
         raise ValueError("仅支持 .docx/.pdf/.txt/.md/PURE.xml，旧 .doc 须受控转换。")
     if suffix == ".docx":

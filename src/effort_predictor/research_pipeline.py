@@ -203,13 +203,15 @@ def feature_values(items, *, nesma=None):
     return {column: features[column] for column in FEATURE_COLUMNS}
 
 
+def retrieval_query(part):
+    first_blocks = " ".join(block["text"] for block in part["blocks"][:6])
+    return f"{part['title']}\n{first_blocks}"[:650]
+
+
 def retrieve_sections(parts, index):
-    """Use the same query construction for inspection and model inference."""
+    """Return every prepared section with its optional knowledge hits."""
     for part in parts:
-        title = part["title"]
-        first_blocks = " ".join(block["text"] for block in part["blocks"][:6])
-        query = f"{title}\n{first_blocks}"[:650]
-        hits = index.search(query) if index is not None and part["loan"] else []
+        hits = index.search(retrieval_query(part)) if index is not None and part["loan"] else []
         yield part, hits
 
 

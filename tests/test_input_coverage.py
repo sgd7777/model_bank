@@ -82,6 +82,21 @@ class InputCoverageTests(unittest.TestCase):
             _docx(path, "<w:p/>", image=image)
             with self.assertRaisesRegex(ValueError, reason):
                 parse_document(path)
+
+    def test_embedded_workbook_flags_unread_content(self):
+        path = self.root / "requirements.docx"
+        for text in ("现有正文", ""):
+            with ZipFile(path, "w") as doc:
+                doc.writestr("word/document.xml", f'<w:document xmlns:w="{NS["w"]}">'
+                             f"<w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body></w:document>")
+                doc.writestr("word/embeddings/worksheet1.xlsx", b"unread embedded file")
+            if text:
+                result = parse_document(path)
+                self.assertEqual(result["blocks"][0]["text"], text)
+                self.assertIn("embedded_objects_not_parsed", result["issues"])
+            else:
+                with self.assertRaisesRegex(ValueError, "内嵌工作簿"):
+                    parse_document(path)
         for entry in ("word/header.xml", "word/document.xml"):
             with ZipFile(path, "w") as doc:
                 doc.writestr(entry, "<broken")

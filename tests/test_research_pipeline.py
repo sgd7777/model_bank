@@ -7,11 +7,17 @@ from effort_predictor.extraction_metrics import score_extraction, score_retrieva
 from effort_predictor.nesma import candidate_ledger
 from effort_predictor.research_pipeline import (
     _consensus, _merge, decode, describe_feature_schema, feature_values, prepare,
-    validate_feature_values,
+    retrieval_query, validate_feature_values,
 )
 
 
 class ResearchPipelineTests(unittest.TestCase):
+    def test_short_retrieval_query_preserves_full_prepared_part(self):
+        part = {"title": "标题", "blocks": [{"text": f"区块{i}"} for i in range(1, 10)]}
+        query = retrieval_query(part)
+        self.assertEqual(query, "标题\n区块1 区块2 区块3 区块4 区块5 区块6")
+        self.assertEqual(len(part["blocks"]), 9)
+
     def test_evidence_and_fp(self):
         item = {"owner": "个贷系统", "kind": "查询", "action": "新增", "object": "查询",
                 "ref": "B1", "quote": "新增查询", "fp": "EQ", "peer": None}

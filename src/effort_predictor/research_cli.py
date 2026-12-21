@@ -24,11 +24,11 @@ def parser():
             cmd.add_argument("--weights", type=Path)
         if action in ("plan", "extract"):
             group = cmd.add_mutually_exclusive_group()
-            group.add_argument("--document", type=Path)
-            group.add_argument("--documents", type=Path)
+            group.add_argument("--document", type=Path, help="只读取指定的一份需求文档")
+            group.add_argument("--documents", type=Path, help="读取目录第一层中的所有支持文档")
         if action == "extract":
             cmd.add_argument("--mode", choices=("plain", "prior", "rag"), default="prior")
-            cmd.add_argument("--stability", action="store_true")
+            cmd.add_argument("--stability", action="store_true", help="同一文档运行多种子稳定性测试")
         if action == "smoke":
             cmd.add_argument("--document", type=Path, required=True)
         if action in ("build-corpus", "search", "extract", "plan"):
@@ -36,6 +36,8 @@ def parser():
         if action == "plan":
             cmd.add_argument("--retrieve", action="store_true",
                              help="使用 BM25 预览个贷检索和证据块，无需加载模型")
+            cmd.add_argument("--show-blocks", action="store_true",
+                             help="在本地输出中列出每个分片的脱敏正文、位置和候选检索词")
         if action == "build-corpus":
             cmd.add_argument("--root", type=Path, action="append", required=True)
         if action == "search":
@@ -112,7 +114,7 @@ def main(argv=None):
             from .research_pipeline import LOAN_ID
             result = KnowledgeIndex(corpus, LOAN_ID, OfflineModels(weights) if args.hybrid else None).search(args.query, args.k)
         elif action in ("plan", "extract"):
-            from .research_pipeline import LOAN_ID, extract, prepare, retrieval_log, retrieve_sections
+            from .research_pipeline import LOAN_ID, extract, prepare, retrieval_log, retrieval_query, retrieve_sections
             files = _paths(args, config)
             if action == "plan":
                 result = []
@@ -126,6 +128,13 @@ def main(argv=None):
                            "loan_parts": sum(p["loan"] for p in parts),
                            "removed_blocks": audit["removed_block_count"],
                            "issues": issues, "content_fingerprint": fingerprint}
+                    if args.show_blocks:
+                        row["input_parts"] = [
+                            {"section": n, "title": part["title"], "loan_scope": part["loan"],
+                             "block_count": len(part["blocks"]), "blocks": part["blocks"],
+                             "query_preview": retrieval_query(part) if part["loan"] else None}
+                            for n, part in enumerate(parts, 1)
+                        ]
                     if index is not None:
                         row["retrieval_method"] = "bm25"
                         row["corpus_id"] = index.corpus_id
@@ -140,7 +149,9 @@ def main(argv=None):
                 seeds = tuple(config["stability_seeds"]) if args.stability else (config["default_seed"],)
                 temperature = config["stability_temperature"] if args.stability else 0.0
                 if args.output is None:
-                    out = out.with_name("features-" + args.mode + ("-stability" if args.stability else "") + ".jsonl")
+                    document = f"-{files[0].stem}" if args.document else ""
+                    stability = "-stability" if args.stability else ""
+                    out = out.with_name(f"features{document}-{args.mode}{stability}.jsonl")
                 result = []
                 for path in files:
                     result.append(extract(path, path.stem, models, mode=args.mode, index=index,

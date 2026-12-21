@@ -8,7 +8,8 @@ CODE = ("src", "configs", "schemas", "prompts", "scripts", "tests", ".run",
         "llm/scripts", "deploy/scripts", "classifier/scripts", "pipeline/scripts", "data/real/scripts")
 EXTENSIONS = {".py", ".ps1", ".sh", ".txt", ".json", ".xml"}
 FILES = ("run.py", "pyproject.toml", "README.md", ".gitignore",
-         "deploy/README.md", "llm/README.md", "classifier/README.md", "docs/research-status.md",
+         "deploy/README.md", "deploy/runtime.md", "llm/README.md", "classifier/README.md", "docs/research-status.md",
+         "docs/experiment-guide.md", "data/effort-labels.template.csv", "data/partitions.template.csv",
          "docs/model-method.md", "docs/figures/system-architecture.svg", "docs/figures/model-architecture.svg",
          "data/README.md", "data/manifests/manifest_template.csv", "data/labels/labels_template.csv",
          "data/system_profiles/profiles.json", "data/system_profiles/profiles_template.json")

@@ -2,18 +2,38 @@
 
 本项目从软件改造需求中抽取带有原文证据的工作项，再生成技术复杂度和 NESMA 候选特征。当前主流程使用 AutoDL 已部署的 **Qwen3-30B-A3B 完整 BF16 权重**，通过本地 Transformers 加载。个贷资料参与抽取前的检索。下游实现了开发和测试两个独立的决策树，当前六份需求用于核对入口和流程。
 
-## 服务器与模型
+GPU、CUDA、Torch、Python、三个推理模型及权重路径见[运行环境与模型配置](deploy/runtime.md)。本页提供实验入口，完整操作见[实验手册](docs/experiment-guide.md)。
 
-已验证的 AutoDL 环境为 Ubuntu 22.04.5、Python 3.12.3、RTX 6000D（85,651 MiB）、PyTorch 2.8.0+cu128、Transformers 4.57.6。历史截图中 NVIDIA 驱动为 595.71.05，`nvidia-smi` 显示 CUDA 13.2，项目的 Torch CUDA 构建版本为 12.8。完整依赖和复核命令见[服务器与运行环境](deploy/README.md#服务器与运行环境)。
+## 单份文档怎么跑
 
-| 模型 | 运行方式 | 用途 |
-| --- | --- | --- |
-| Qwen3-30B-A3B | 完整 BF16 权重，GPU | 从需求正文生成带引文的工作项 |
-| BGE-M3 | CPU，1024 维向量 | 表示查询与个贷知识片段 |
-| BGE-reranker-v2-m3 | CPU | 对查询和候选知识片段逐对重排 |
-| 开发与测试决策树 | 两个独立分类器，待正式训练 | 接收经复核的需求级特征，分别输出人天档位 |
+在 Windows 上先预览该需求送入模型的正文分片和检索词。此步不加载模型。
 
-当前使用冻结的模型权重。抽取优化通过语料、提示、检索和校验完成。
+```powershell
+.\.venv\Scripts\python.exe run.py research plan --document data/documents/REQ-004.docx --show-blocks
+```
+
+在 GPU 服务器项目根目录运行下面的命令。文件需已存在于该环境，并且获准在该环境处理。
+
+```bash
+.venv-autodl/bin/python run.py research extract --document data/documents/REQ-004.docx --mode plain --output llm/outputs/research/REQ-004-plain.jsonl
+.venv-autodl/bin/python -m json.tool --json-lines --no-ensure-ascii llm/outputs/research/REQ-004-plain.jsonl
+```
+
+`plain` 只运行 Qwen 抽取，`prior` 加个贷固定提示，`rag` 再用知识索引和 BGE。结果中的 `items` 是带来源的工作项，`features` 是 24 列聚合结果，`issues` 提示哪些内容没读全。想定位原文，看 `evidence_locators`。[单篇实验及结果解读](docs/experiment-guide.md#2-第一次只跑一份需求)
+
+**Excel 和图片怎么处理。** 普通 Word 表格可读。独立 XLSX/XLS 以及 Word 内嵌的 Excel 对象都需要先转成普通 Word 表格或 Markdown。图片中的规则需先 OCR 或人工转写并核对。图文混排时可读文字仍能进入抽取。[输入格式与覆盖检查](docs/experiment-guide.md#1-先检查文档能读到什么)
+
+**长文档怎么处理。** 解析器把文字拆成可定位的块，按功能小节再拆成送给 Qwen 的分片。「标题和前六块」只构造每个分片的检索查询，模型仍读取该分片的全部正文。Word 的块可以是一个段落或表格单元格中的一段，PDF 的块通常是一行提取文本。[分片与查询示例](docs/experiment-guide.md#3-长文档中的分片块前六块)
+
+## 完整实验怎么跑
+
+把每份主文档放进 `data/documents/`，人天放进 `data/labels.csv`，分区放进 `data/partitions.csv`。分区表的 `split` 列使用 `train`、`validation`、`test`，并让同一需求家族始终在同一分区。
+
+1. 用 `research extract --documents` 生成批量特征，按原文复核后保存在独立的 JSONL。标签仍以人天记录。
+2. 用 `research train` 训练两棵决策树并生成验证报告。方案选定后用 `research evaluate` 跑独立测试集。
+3. 抽取看工作项、候选功能点、证据位置、计数误差，检索看 Recall@4、Hit@4、MRR@4 和无相关资料误注入率，开发和测试分别报告分档 Precision、Recall、Macro F1 和混淆矩阵。
+
+[数据目录、分区文件、完整命令和指标定义](docs/experiment-guide.md#4-完整实验的文件布局)
 
 ## 总体架构
 
@@ -47,7 +67,7 @@
 | 抽取和检索评估 | `research score-extraction`、`research score-retrieval` | [extraction_metrics.py](src/effort_predictor/extraction_metrics.py) |
 | 人天档位训练、推断和评估 | `research train`、`research predict`、`research evaluate` | [day_trees.py](src/effort_predictor/day_trees.py)、[classification_metrics.py](src/effort_predictor/classification_metrics.py) |
 
-## 本地检查与 AutoDL 运行
+## 额外的检查命令
 
 ```powershell
 .\.venv\Scripts\python.exe run.py research plan --retrieve --output llm/outputs/research/rag-plan-bm25.json
@@ -58,13 +78,7 @@
 
 `plan --retrieve` 使用与正式抽取相同的路由和查询构造，输出工作段、正文块号和召回出处。该命令只跑 BM25。带 `--hybrid` 的 `search` 和 `extract --mode rag` 才加载 BGE 模型。
 
-```bash
-.venv-autodl/bin/python run.py research doctor
-.venv-autodl/bin/python run.py research smoke --document /path/to/approved-document.md
-.venv-autodl/bin/python run.py research extract --documents /path/to/approved-documents --mode rag
-```
-
-默认权重父目录来自 [research.json](configs/research.json)，也可通过 `MODEL_WEIGHTS_ROOT` 或 `--weights` 指定。可选 `plain`、`prior`、`rag` 三种模式。默认 `prior`。添加 `--stability` 后运行固定五种子试验。输出默认位于 `llm/outputs/research`。
+默认权重父目录来自 [research.json](configs/research.json)，也可通过 `MODEL_WEIGHTS_ROOT` 或 `--weights` 指定。默认模式为 `prior`，添加 `--stability` 后运行固定五种子试验。输出默认位于 `llm/outputs/research`。
 
 ### PyCharm 跳转
 
