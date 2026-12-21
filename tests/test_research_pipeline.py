@@ -17,6 +17,10 @@ class ResearchPipelineTests(unittest.TestCase):
         self.assertEqual(feature_values(_merge(result * 2))["fx_candidate_fp"], 4)
         with self.assertRaisesRegex(ValueError, "逐字定位"):
             decode(json.dumps({"items": [{**item, "ref": "RAG-1"}]}), blocks)
+        with self.assertRaisesRegex(ValueError, "对象名称"):
+            decode(json.dumps({"items": [{**item, "object": "其他对象"}]}), blocks)
+        no_peer = {key: value for key, value in item.items() if key != "peer"}
+        self.assertIsNone(decode(json.dumps({"items": [no_peer]}), blocks)[0]["peer"])
         self.assertEqual(_consensus([result, result], 5), [])
         disagree = [{**result[0], "fp": None}]
         self.assertEqual(_consensus([result, result, disagree], 5)[0]["fp"], None)

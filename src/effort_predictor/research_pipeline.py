@@ -26,6 +26,7 @@ ALIASES = {
     "小微平台": "小微作业平台", "数字小微作业与管理平台": "小微作业平台",
 }
 _ITEM_KEYS = {"owner", "kind", "action", "object", "ref", "quote", "fp", "peer"}
+_REQUIRED_ITEM_KEYS = _ITEM_KEYS - {"fp", "peer"}
 _CHAPTER = re.compile(r"^第\s*(\d+)\s*章")
 _SECTION = re.compile(r"^3\.2\.\d+\s+(?!\.)")
 _FOREIGN = re.compile(r"^3\.2\.\d+\s*[【\[]([^】\]]+)[】\]]")
@@ -111,12 +112,16 @@ def decode(raw, blocks):
     by_id = {b["block_id"]: b["text"] for b in blocks}
     found = []
     for item in value["items"]:
-        if not isinstance(item, dict) or set(item) != _ITEM_KEYS:
-            raise ValueError("工作项字段不完整或包含额外字段。")
+        if not isinstance(item, dict) or not _REQUIRED_ITEM_KEYS <= item.keys():
+            missing = sorted(_REQUIRED_ITEM_KEYS - item.keys()) if isinstance(item, dict) else []
+            raise ValueError("工作项字段不完整。" + " ".join(missing))
+        # Optional judgments are unknown when omitted. Persist only declared fields.
+        item = {key: item.get(key) for key in sorted(_ITEM_KEYS)}
         kind = _text(item["kind"], 10)
         action = _text(item["action"], 10)
         ref = _text(item["ref"], 40)
         quote = _text(item["quote"], 380)
+        object_name = _text(item["object"], 80)
         fp = None if item["fp"] is None else _text(item["fp"], 3)
         if kind not in KIND_COLUMNS or action not in ACTIONS or (fp is not None and fp not in FP_WEIGHTS):
             raise ValueError("工作项类型、动作或候选功能点非法。")
@@ -124,11 +129,13 @@ def decode(raw, blocks):
             raise ValueError("物理表不作为功能点。")
         if ref not in by_id or quote not in by_id[ref]:
             raise ValueError("工作项证据不能在所引正文块中逐字定位。")
+        if re.sub(r"\s+", "", object_name.casefold()) not in re.sub(r"\s+", "", quote.casefold()):
+            raise ValueError("工作项对象名称必须出现在引用片段中。")
         peer = _name(item["peer"]) if item["peer"] is not None else None
         if peer and kind != "集成":
             raise ValueError("对端系统只用于集成项。")
         found.append({**item, "owner": _name(item["owner"]), "peer": peer,
-                      "ref": ref, "quote": quote, "object": _text(item["object"], 80)})
+                      "ref": ref, "quote": quote, "object": object_name})
     return found
 
 
@@ -225,7 +232,9 @@ def extract(path, request_id, models, *, mode="prior", index=None, temperature=0
                 except ValueError as error:
                     if attempt == 1:
                         errors.append({"section": seq, "reason": str(error)})
-                    instruction += "\n上次结果无效。严格核对 JSON、类型枚举与逐字证据。"
+                    reason = str(error)
+                    guidance = reason if reason.startswith("工作项") else "严格核对 JSON、类型枚举与逐字证据。"
+                    instruction += "\n上次结果无效。" + guidance
         log.append({"seed": seed, "invalid_sections": errors, "valid_items": len(items)})
         if not errors:
             completed.append(_merge(items))
