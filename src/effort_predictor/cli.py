@@ -14,7 +14,6 @@ from .common import ROOT, load_config, read_jsonl, write_json, write_jsonl
 from .parsing import SUPPORTED_DOCUMENT_SUFFIXES
 
 WORKFLOW = "pipeline"
-DEMO_DOCUMENT = f"{WORKFLOW}/data/reference/银行业务需求说明书_姓名脱敏版.docx"
 
 
 def absolute(path: str) -> Path:
@@ -38,17 +37,15 @@ def parser():
     smoke = sub.add_parser("llm-smoke",help="测试本地量化模型的最小JSON推理")
     smoke.add_argument("--config",default="configs/local_llm.json")
     smoke.add_argument("--output",default="llm/outputs/llm_smoke.json")
-    for command in ("demo","predict"):
-        cmd = sub.add_parser(command,help="运行已有样例" if command == "demo" else "处理一份需求文档")
-        cmd.add_argument("--document",default=DEMO_DOCUMENT if command == "demo" else None,
-                         required=command == "predict", help="支持 " + " / ".join(sorted(SUPPORTED_DOCUMENT_SUFFIXES)))
-        cmd.add_argument("--requirement-id",default="REQ-DEMO-001" if command == "demo" else "REQ-NEW")
-        cmd.add_argument("--system-id",default="unknown")
-        cmd.add_argument("--extractor",choices=("rules","qwen-local","openai-local"),default="rules")
-        cmd.add_argument("--config")
-        cmd.add_argument("--as-of",help="估算时点，ISO8601含时区；不使用未来系统资料")
-        cmd.add_argument("--model-dir")
-        cmd.add_argument("--output",default=f"{WORKFLOW}/outputs/demo" if command == "demo" else None)
+    cmd = sub.add_parser("predict", help="处理一份需求文档")
+    cmd.add_argument("--document", required=True, help="支持 " + " / ".join(sorted(SUPPORTED_DOCUMENT_SUFFIXES)))
+    cmd.add_argument("--requirement-id", default="REQ-NEW")
+    cmd.add_argument("--system-id",default="unknown")
+    cmd.add_argument("--extractor",choices=("rules","qwen-local","openai-local"),default="rules")
+    cmd.add_argument("--config")
+    cmd.add_argument("--as-of",help="估算时点，ISO8601含时区；不使用未来系统资料")
+    cmd.add_argument("--model-dir")
+    cmd.add_argument("--output")
     prepare = sub.add_parser("prepare",help="按台账批量生成特征，不训练")
     prepare.add_argument("--manifest",required=True)
     prepare.add_argument("--labels",help="可选的独立标签CSV；仅在特征生成后关联，不传给提取器")
@@ -92,7 +89,7 @@ def main(argv=None) -> int:
                 except metadata.PackageNotFoundError:
                     packages[name] = None
             value = {"python":sys.version,"executable":sys.executable,"platform":platform.platform(),"packages":packages,
-                     "default_demo_needs_download":False,"cuda_available":None}
+                     "cuda_available":None}
             if args.check_imports:
                 import importlib
                 value["imports"] = {}
@@ -125,7 +122,7 @@ def main(argv=None) -> int:
             result=smoke_server(load_config(absolute(args.config)))
             write_json(absolute(args.output),result)
             print(json.dumps(result,ensure_ascii=False,indent=2))
-        elif args.command in ("demo","predict"):
+        elif args.command == "predict":
             from .models import DualEffortClassifier
             from .pipeline import predict_document
             cfg = load_config(absolute(args.config) if args.config else None)
@@ -138,10 +135,6 @@ def main(argv=None) -> int:
             result = predict_document(absolute(args.document),args.requirement_id,args.system_id,cfg,target,args.extractor,model,args.as_of)
             print("输出目录：",target)
             print("工作量分类器状态：",result["learned_model"]["status"])
-            if result["heuristic_demo"]:
-                for role in ("development","testing"):
-                    value = result["heuristic_demo"].get(role)
-                    print(role,"规则演示：",value["band"] if value else "信息不足")
             print("报告：",target / "report.md")
         elif args.command == "serve":
             from .service import serve

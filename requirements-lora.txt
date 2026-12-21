@@ -1,2 +1,4 @@
+# Optional training extras. Do not install these for full-precision inference.
 -r requirements-autodl.txt
+peft==0.17.1
 bitsandbytes==0.48.1

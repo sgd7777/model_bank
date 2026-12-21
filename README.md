@@ -1,33 +1,45 @@
-# model_bank · 银行需求工作量分析
+# 需求特征抽取与人天档位分类
 
-一份需求对应一行特征。目标是给出开发、测试各自的工作量区间，并能回查原文依据。**当前阶段先收集和复核 50 份需求。** 现有 18 份公开候选中，已通过双角色工时审核的有 0 份。尚无真实业务测试成绩。
+当前入口是 `python run.py research`。本地 PyCharm 编辑代码，AutoDL 使用已部署的完整 Qwen3-30B-A3B BF16 权重。部署进展见 [当前状态](docs/research-status.md)，服务器和内网迁移见 [部署手册](deploy/README.md)。
 
-## 先看一份文档
+```mermaid
+flowchart LR
+    A[需求文档] --> B[正文解析与标签隔离]
+    B --> C[按功能章节拆分]
+    K[个贷知识库] --> R[BGE-M3 召回与 BGE 重排]
+    R --> D[Qwen3 抽取工作项与逐字证据]
+    C --> D
+    D --> E[技术计数与 NESMA 候选计数]
+    E --> F[人工复核后的需求特征]
+    L[独立开发与测试人天标签] --> T[两棵决策树]
+    F --> T
+    T --> G[开发档位和测试档位]
+```
 
-Python 3.11 或 3.12。进入仓库根目录，在虚拟环境运行以下命令。
+| 层 | 入口或模块 |
+| --- | --- |
+| 数据 | `data/documents/<需求编号>.docx`、`data/labels.csv` |
+| 模型 | `configs/research.json`、`offline_models.py` |
+| 个贷 RAG | `rag_corpus.py`、`rag_retrieval.py` |
+| 证据、特征、稳定性 | `research_pipeline.py`、`prompts/extract_evidence.txt` |
+| 抽取与检索评估 | `extraction_metrics.py` |
+| 人天分类及独立评估 | `day_trees.py`、`classification_metrics.py` |
+
+## 当前使用
+
+```powershell
+.\.venv\Scripts\python.exe run.py research plan
+.\.venv\Scripts\python.exe run.py research search --query "五级分类调整 审批" --k 4
+```
+
+`plan` 只读取本地文档并汇报覆盖范围。默认检索使用 BM25。在已经配置模型文件的环境中，可加 `--hybrid` 启用 BGE-M3 和重排。
 
 ```bash
-python -m pip install -r requirements.txt
-python run.py demo
-python classifier/scripts/review_features.py --input pipeline/outputs/demo --output data/reviews/demo.csv
+.venv-autodl/bin/python run.py research doctor
+.venv-autodl/bin/python run.py research smoke --document /path/to/approved-document.md
+.venv-autodl/bin/python run.py research extract --documents /path/to/approved-documents --mode rag
 ```
 
-`demo` 用内置脱敏样例和规则检查流程。`pipeline/outputs/demo/` 下有业务结构、原文证据和特征。`data/reviews/demo.csv` 是可编辑的十维复核表，重复导出需改文件名。未加载训练好的分类器时，正式预测为 `null`。`heuristic_demo` 只演示分档。
+权重父目录通过 `MODEL_WEIGHTS_ROOT` 或 `--weights` 指定。三种抽取方式为 `plain`、`prior`、`rag`。同一检索库和模型可以添加 `--stability` 执行固定五种子试验。输出放在 `llm/outputs/research`。开发和测试分类只接收已复核特征与人天数据。历史接口由 `python run.py --help` 查询。
 
-## 一层抽取，两路估算
-
-```text
-需求文档 → 隔离历史工时 → Qwen3-8B → 业务 JSON 与原文证据
-                                          ↓
-估算时已知的系统档案 ───────────→ 校验、聚合为一行特征
-                                   ├─ 开发分类器 → 开发人天区间
-                                   └─ 测试分类器 → 测试人天区间
-```
-
-| 入口 | 用途 |
-| --- | --- |
-| [数据](data/README.md) | 需求台账、两列独立工时、系统档案和模拟对照 |
-| [LLM](llm/README.md) | 使用 [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) 抽取变更、规则、对象和业务路径。真实推断需另备权重 |
-| [两个分类器](classifier/README.md) | 共用当前 31 列输入，各按对应角色的标签拟合。可比较逻辑回归与 CatBoost |
-
-[十个复核维度和三周计划](classifier/docs/特征复核与三周计划.md) · [单份、批量与训练测试](pipeline/README.md) · [输入输出和指标](pipeline/docs/输入输出示例.md) · [部署与内网迁移](deploy/README.md)
+本地需求、标签、知识库、模型与产物皆在 Git 排除路径中。代码包由 `python deploy/scripts/package_project.py` 生成。

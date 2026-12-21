@@ -7,7 +7,6 @@ import re
 from .common import ROOT, FEATURE_VERSION, digest, pipeline_fingerprint, write_json
 from .extraction import RuleExtractor, LocalQwenExtractor
 from .features import aggregate, schema_dict, validate_features
-from .grading import demo_grade
 from .parsing import parse_document
 from .sanitization import sanitize_document
 from .validation import validate_ir
@@ -52,9 +51,9 @@ def predict_document(path: Path, requirement_id: str, system_id: str, config: di
             formal[role + "_prediction"] = {k:v for k,v in prediction[role].items() if k != "probabilities"}
         formal["class_probabilities"] = {role:prediction[role]["probabilities"] for role in ("development", "testing")}
     result = {"requirement_id": requirement_id, "source_sha256": ir["metadata"]["source_sha256"],
-              "mode": "offline_demo" if model is None else "trained_classifier",
+              "mode": "extraction_only" if model is None else "trained_classifier",
               "extraction_backend": ir["provenance"]["extractor"], "extraction_model_revision": ir["provenance"]["model_revision"],
-              "learned_model": formal, "heuristic_demo": demo_grade(features,config) if model is None else None,
+              "learned_model": formal,
               "feature_version": FEATURE_VERSION, "pipeline_fingerprint": analysis["pipeline_fingerprint"],
               "system_context": analysis["system_context"], "review_status": "needs_human_review", "review_flags": ir["review_flags"],
               "unknowns": ir["unknowns"], "conflicts": ir["conflicts"],
@@ -88,13 +87,7 @@ def render_report(result, ir, features) -> str:
     llm_ran = "是" if backend != "rules" else "否，当前为规则提取"
     lines += [f"提取后端：{backend}。LLM是否实际运行：{llm_ran}。", ""]
     if result["learned_model"]["status"] == "not_trained":
-        lines += ["**分类器尚未训练，开发和测试的正式模型预测均为 null。** 下表是人工参数驱动的流程演示，需要人工复核。", "",
-                  "| 角色 | 规则演示档位 | 预设人天范围 |", "| --- | --- | --- |"]
-        demo = result["heuristic_demo"]
-        for role, label in (("development","开发"),("testing","测试")):
-            value = demo.get(role)
-            lines.append(f"| {label} | {value['band'] if value else '无法演示'} | {value['range']['display'] if value else '提取信息不足'} |")
-        lines += ["", "演示档位由 configs/default.json 中可查看、可修改的人工系数计算；没有拟合历史标签，没有统计置信度。档位范围不是置信区间，代理分数不是精确人天预测。", ""]
+        lines += ["**分类器尚未训练。本次仅生成证据与特征。**", ""]
     else:
         lines += ["**模型输出需人工复核，概率尚未校准。**", "", "| 角色 | 档位 | 人天范围 |", "| --- | --- | --- |"]
         for role, label in (("development","开发"),("testing","测试")):

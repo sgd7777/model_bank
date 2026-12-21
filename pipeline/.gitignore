@@ -4,11 +4,3 @@
 /outputs/*
 !/outputs/.gitkeep
 !/outputs/README.md
-!/outputs/readme_example/
-/outputs/readme_example/*
-!/outputs/readme_example/report.md
-!/outputs/readme_example/requirement.json
-!/outputs/readme_example/features.json
-!/outputs/readme_example/evidence.json
-!/outputs/readme_example/prediction.json
-!/outputs/readme_example/classifier_input.json

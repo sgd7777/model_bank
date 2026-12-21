@@ -33,24 +33,6 @@
       "个贷系统"
     ]
   },
-  "demo_scoring": {
-    "version": "expert-demo-v1",
-    "notice": "人工配置的流程演示参数，未用历史工时拟合；不代表可靠估算。代理人时仅用于映射演示档位。",
-    "development": {
-      "base": 4,
-      "business_logic_change_count": 8,
-      "ui_change_count": 4,
-      "reporting_item_count": 4,
-      "data_exchange_item_count": 8
-    },
-    "testing": {
-      "base": 2,
-      "business_rule_count": 1.5,
-      "ui_change_count": 2,
-      "reporting_item_count": 1,
-      "data_paths_count_observed": 2
-    }
-  },
   "training": {
     "label_kind": "estimated",
     "scope_version": "SCOPE_V1",
@@ -67,10 +49,10 @@
   },
   "llm": {
     "backend": "transformers",
-    "local_model_path": "llm/models/pretrained/Qwen3-8B",
-    "revision_note": "UNSET",
-    "device": "auto",
-    "load_in_4bit": true,
+    "local_model_path": "/root/autodl-tmp/model_weights/Qwen3-30B-A3B",
+    "revision_note": "Qwen/Qwen3-30B-A3B",
+    "device": "cuda",
+    "load_in_4bit": false,
     "max_input_tokens": 16384,
     "max_new_tokens": 4096,
     "adapter_path": null,

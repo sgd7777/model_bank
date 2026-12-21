@@ -30,9 +30,6 @@ if __name__=='__main__':
     checks['doctor'],_=run(['run.py','doctor','--check-imports','--output',f'{ENVIRONMENT}/environment_v03.json'])
     environment=json.loads((ROOT/f'{ENVIRONMENT}/environment_v03.json').read_text(encoding='utf-8'))
     if environment.get('classification_ready') is not True:checks['doctor']['status']='failed'
-    sample=ROOT/'pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx'
-    if sample.is_file():checks['actual_document_demo'],_=run(['run.py','demo','--output','pipeline/outputs/demo'])
-    else:checks['actual_document_demo']={'status':'not_run','reason':'Private example excluded from code-only package'}
     checks['lora_missing_data_guard'],_=run(['llm/scripts/train_lora.py','--config','configs/lora_qlora.json','--dry-run'],expected=2,log='llm/outputs/lora/dry_run_v03.txt')
     checks['lora_missing_data_guard']['notice']='Expected refusal for the current empty reviewed SFT set; not a training success.'
     packages={}

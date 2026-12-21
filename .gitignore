@@ -16,7 +16,14 @@ logs/*
 !data/labels/labels_template.csv
 !data/labels/worklog_scope_template.csv
 !data/labels/worklogs_template.csv
-!data/labels/demo_historical_estimate.csv
+/data/documents/
+/data/labels.csv
+/data/partitions.csv
+/data/knowledge/
+/data/gold/
+/训练文档/
+/data/simulation/
+/data/*.local.*
 
 .idea/
 .venv-autodl/
@@ -41,13 +48,11 @@ outputs/api/
 /data/manifests/*
 !/data/manifests/.gitkeep
 !/data/manifests/manifest_template.csv
-!/data/manifests/demo.csv
 /data/reviews/
 /data/photos/
 /data/labels/*.json
 /data/system_profiles/*.local.json
 /pipeline/data/reference/*
-!/pipeline/data/reference/银行业务需求说明书_姓名脱敏版.docx
 
 # Downloaded weights, installers and credentials are not project source.
 *.gguf

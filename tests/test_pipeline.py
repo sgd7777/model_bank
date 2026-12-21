@@ -19,7 +19,7 @@ from effort_predictor.common import load_config, read_json
 from effort_predictor.dataset import split_temporal, check_disjoint, validate_training_rows
 from effort_predictor.extraction import LocalQwenExtractor
 from effort_predictor.features import aggregate, learner_row, FEATURE_NAMES
-from effort_predictor.grading import band_for_hours, band_range, demo_grade
+from effort_predictor.grading import band_for_hours, band_range
 from effort_predictor.metrics import classification_metrics
 from effort_predictor.parsing import parse_docx
 from effort_predictor.pipeline import analyze_document, predict_document
@@ -59,16 +59,6 @@ class PipelineTests(unittest.TestCase):
         for e in a["requirement"]["evidence"]:
             self.assertIn(e["text"],blocks[e["block_id"]]["text"])
 
-    def test_document_manifest_and_labels_are_separate(self):
-        from effort_predictor.dataset import load_manifest
-        no_labels = load_manifest(ROOT / "data/manifests/demo.csv")[0]
-        labeled = load_manifest(ROOT / "data/manifests/demo.csv", ROOT / "data/labels/demo_historical_estimate.csv")[0]
-        self.assertIsNone(no_labels["development_hours"])
-        self.assertEqual(labeled["development_hours"],24)
-        self.assertEqual(labeled["testing_hours"],12)
-        self.assertEqual(labeled["label_quality"],"pending")
-        self.assertEqual(labeled["estimation_as_of"],"")
-
     def test_trained_pipeline_keeps_output_contract(self):
         from types import SimpleNamespace
         p = {"band":"S","range":band_range("S",self.cfg),"probabilities":{"S":1.0},"unseen_training_classes":[]}
@@ -78,7 +68,6 @@ class PipelineTests(unittest.TestCase):
             result = predict_document(SAMPLE,"TEST","unknown",self.cfg,Path(tmp),model=model)
             self.assertEqual(result["learned_model"]["development_prediction"]["band"],"S")
             self.assertEqual(result["learned_model"]["class_probabilities"]["development"],{"S":1.0})
-            self.assertIsNone(result["heuristic_demo"])
 
     def test_boolean_state_and_value_must_agree(self):
         ir = copy.deepcopy(self.analysis["requirement"])
@@ -93,7 +82,7 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn("1.5 人天",content)
         self.assertNotIn("24",json.dumps(self.analysis["redaction_audit"],ensure_ascii=False))
 
-    def test_changing_history_answers_does_not_change_features_or_grade(self):
+    def test_changing_history_answers_does_not_change_features(self):
         with tempfile.TemporaryDirectory() as tmp:
             altered = Path(tmp) / "altered.docx"
             with ZipFile(SAMPLE) as source, ZipFile(altered,"w") as dest:
@@ -115,7 +104,6 @@ class PipelineTests(unittest.TestCase):
             self.assertNotEqual(a["document"]["source_sha256"],self.analysis["document"]["source_sha256"])
             self.assertEqual(a["content_fingerprint"],self.analysis["content_fingerprint"])
             self.assertEqual(a["features"],self.analysis["features"])
-            self.assertEqual(demo_grade(a["features"],self.cfg),demo_grade(self.analysis["features"],self.cfg))
 
     def test_invented_evidence_rejected(self):
         ir = copy.deepcopy(self.analysis["requirement"])
@@ -161,14 +149,11 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 band_for_hours(invalid,self.cfg)
 
-    def test_demo_is_offline_and_not_a_trained_prediction(self):
+    def test_no_classification_without_a_model(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(socket,"create_connection",side_effect=AssertionError("network forbidden")):
             result = predict_document(SAMPLE,"TEST","unknown",self.cfg,Path(tmp))
             self.assertEqual(result["learned_model"]["status"],"not_trained")
             self.assertIsNone(result["learned_model"]["development_prediction"])
-            self.assertIsNone(result["heuristic_demo"]["class_probabilities"])
-            self.assertEqual(result["heuristic_demo"]["development"]["band"],"M")
-            self.assertEqual(result["heuristic_demo"]["testing"]["band"],"S")
             self.assertFalse(read_json(Path(tmp) / "run_manifest.json")["read_historical_label_file"])
 
     def test_missing_qwen_is_actionable_and_does_not_download(self):
@@ -187,7 +172,6 @@ class PipelineTests(unittest.TestCase):
         validate_ir(ir,doc)
         self.assertEqual(ir["products"],[])
         self.assertEqual(ir["changes"],[])
-        self.assertIsNone(demo_grade(aggregate(ir),self.cfg)["development"])
 
     def test_images_flagged_without_claiming_ocr(self):
         with tempfile.TemporaryDirectory() as tmp:

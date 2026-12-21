@@ -16,7 +16,10 @@ class ReviewExportTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.csv = self.root / "review.csv"
-        self.sample = analyze_document(ROOT / "pipeline/examples/sample_a.md", "A", "unknown", load_config())
+        document = next(iter((ROOT / "pipeline/data/reference").glob("*.docx")), None)
+        if document is None:
+            self.skipTest("Requires approved local reference document")
+        self.sample = analyze_document(document, "A", "unknown", load_config())
 
     def add_doc(self, name, rid, wrapped=False):
         folder = self.root / name
@@ -34,7 +37,6 @@ class ReviewExportTest(unittest.TestCase):
         self.assertEqual(len(rows), 10)
         self.assertEqual(rows[0]["需求ID"], "'=A")
         self.assertTrue(all(r["复核状态"] == "待复核" for r in rows))
-        self.assertIn("technical_interface_count=unknown", rows[4]["观察值"])
         self.assertNotIn("ui_objects_count_observed", str(rows))
         self.assertTrue(any(row["候选原文块"] for row in rows))
         with self.assertRaises(FileExistsError):

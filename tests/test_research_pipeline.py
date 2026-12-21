@@ -1,0 +1,43 @@
+"""Check evidence, voting, and evaluation without invoking a model."""
+import json
+from pathlib import Path
+import unittest
+
+from effort_predictor.extraction_metrics import score_extraction, score_retrieval
+from effort_predictor.research_pipeline import _consensus, _merge, decode, feature_values, prepare
+
+
+class ResearchPipelineTests(unittest.TestCase):
+    def test_evidence_and_fp(self):
+        item = {"owner": "个贷系统", "kind": "查询", "action": "新增", "object": "查询",
+                "ref": "B1", "quote": "新增查询", "fp": "EQ", "peer": None}
+        blocks = [{"block_id": "B1", "text": item["quote"]}]
+        result = decode(json.dumps({"items": [item]}), blocks)
+        self.assertEqual(result[0]["owner"], "个人信贷系统")
+        self.assertEqual(feature_values(_merge(result * 2))["fx_candidate_fp"], 4)
+        with self.assertRaisesRegex(ValueError, "逐字定位"):
+            decode(json.dumps({"items": [{**item, "ref": "RAG-1"}]}), blocks)
+        self.assertEqual(_consensus([result, result], 5), [])
+        disagree = [{**result[0], "fp": None}]
+        self.assertEqual(_consensus([result, result, disagree], 5)[0]["fp"], None)
+
+    def test_metrics_include_missing_requirements(self):
+        item = {"owner": "未明确", "kind": "配置", "action": "调整", "object": "项",
+                "ref": "B1", "quote": "配置", "peer": None, "fp": None}
+        refs = [{"request_id": key, "review_status": "verified", "items": [item]} for key in ("A", "B")]
+        report = score_extraction([{"request_id": "A", "complete": True, "items": [item]}], refs)
+        self.assertEqual(report["valid_rate"], 0.5)
+        self.assertEqual(report["micro"]["work_items"]["recall"], 0.5)
+        self.assertAlmostEqual(report["micro"]["work_items"]["f1"], 2 / 3)
+        retrieval = score_retrieval([{"review_status": "verified", "relevant": ["B", "C"], "retrieved": ["A", "B"]}])
+        self.assertEqual((retrieval["recall_at_k"], retrieval["mrr_at_k"]), (0.5, 0.5))
+
+    def test_existing_loan_scope_isolation(self):
+        folder = Path(__file__).resolve().parents[1] / "data/documents"
+        if not (folder / "REQ-006.docx").exists():
+            self.skipTest("Approved local document directory required")
+        mixed, _, _, _ = prepare(folder / "REQ-006.docx")
+        self.assertTrue(any(p["loan"] for p in mixed))
+        self.assertTrue(any(not p["loan"] for p in mixed))
+        no_loan, _, _, _ = prepare(folder / "REQ-005.docx")
+        self.assertFalse(any(p["loan"] for p in no_loan))

@@ -1,0 +1,9 @@
+{
+  "model_weights_root": "/root/autodl-tmp/model_weights",
+  "document_dir": "data/documents",
+  "corpus_dir": "llm/outputs/rag_local",
+  "output_dir": "llm/outputs/research",
+  "default_seed": 42,
+  "stability_seeds": [11, 23, 42, 71, 101],
+  "stability_temperature": 0.2
+}
