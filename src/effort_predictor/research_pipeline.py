@@ -7,10 +7,11 @@ import re
 from statistics import mean, pstdev
 
 from .common import ROOT, digest, pipeline_fingerprint
+from .nesma import FP_WEIGHTS, UNKNOWN_SYSTEM, candidate_ledger
 from .parsing import parse_document
 from .sanitization import has_label_text, sanitize_document
 
-VERSION = "evidence-v1"
+VERSION = "evidence-v2"
 LOAN_ID = "SYS-PL-001"
 LOAN = "个人信贷系统"
 KIND_COLUMNS = dict(zip(
@@ -18,8 +19,6 @@ KIND_COLUMNS = dict(zip(
     "ui query rule state approval report integration migration permission config notification export data table".split(),
 ))
 ACTIONS = {"新增", "调整", "移除"}
-# NESMA estimated FPA uses low complexity for data functions and average for transactions.
-FP_WEIGHTS = {"ILF": 7, "EIF": 5, "EI": 4, "EO": 5, "EQ": 4}
 ALIASES = {
     LOAN: LOAN, "个贷系统": LOAN, "个人贷款系统": LOAN, "个人贷款业务系统": LOAN,
     "个人信贷应用": LOAN, "个人信贷": LOAN,
@@ -154,19 +153,39 @@ def _merge(items):
     return list(unique.values())
 
 
-def feature_values(items):
+def feature_values(items, *, nesma=None):
+    nesma = candidate_ledger(items) if nesma is None else nesma
     kinds = Counter(item["kind"] for item in items)
-    direct = {item["owner"] for item in items if item["owner"] != "未明确"}
-    peer_counts = {item["peer"] for item in items if item["peer"] and item["peer"] != item["owner"]}
-    candidates = {(i["owner"], i["object"], i["fp"]) for i in items if i["fp"] and i["owner"] != "未明确"}
-    fp_count = Counter(c for _, _, c in candidates)
+    direct = {item["owner"] for item in items if item["owner"] != UNKNOWN_SYSTEM}
+    peers = {item["peer"] for item in items if item["peer"] and item["peer"] != UNKNOWN_SYSTEM}
     features = {f"fx_{k}": kinds[c] for c, k in KIND_COLUMNS.items()}
-    features.update({f"fx_{c.lower()}": fp_count[c] for c in FP_WEIGHTS})
+    features.update({f"fx_{kind.lower()}": count for kind, count in nesma["counts"].items()})
     features.update(fx_work_count=len(items), fx_direct_system_count=len(direct),
-                    fx_external_peer_count=len(peer_counts - direct),
-                    fx_unknown_owner_count=sum(i["owner"] == "未明确" for i in items),
-                    fx_candidate_fp=sum(FP_WEIGHTS[c] * n for c, n in fp_count.items()))
+                    fx_external_peer_count=len(peers - direct),
+                    fx_unknown_owner_count=sum(item["owner"] == UNKNOWN_SYSTEM for item in items),
+                    fx_candidate_fp=nesma["weighted_total"])
     return features
+
+
+def retrieve_sections(parts, index):
+    """Use the same query construction for inspection and model inference."""
+    for part in parts:
+        title = part["title"]
+        first_blocks = " ".join(block["text"] for block in part["blocks"][:6])
+        query = f"{title}\n{first_blocks}"[:650]
+        hits = index.search(query) if index is not None and part["loan"] else []
+        yield part, hits
+
+
+def retrieval_log(sections):
+    return [
+        {
+            "section": seq, "title": part["title"], "loan_scope": part["loan"],
+            "block_ids": [block["block_id"] for block in part["blocks"]],
+            "chunks": [{k: hit[k] for k in ("chunk_id", "source_id", "refs", "score")} for hit in hits],
+        }
+        for seq, (part, hits) in enumerate(sections, 1)
+    ]
 
 
 def _consensus(runs, planned_count):
@@ -209,11 +228,7 @@ def extract(path, request_id, models, *, mode="prior", index=None, temperature=0
     parts, issues, audit, fingerprint = prepare(path)
     system = (ROOT / "prompts/extract_evidence.txt").read_text(encoding="utf-8")
     prior = (ROOT / "prompts/personal_lending_prior.txt").read_text(encoding="utf-8")
-    inputs = []
-    for part in parts:
-        query = part["title"] + "\n" + " ".join(b["text"] for b in part["blocks"][:6])
-        hits = index.search(query[:650]) if mode == "rag" and part["loan"] else []
-        inputs.append((part, hits))
+    inputs = list(retrieve_sections(parts, index if mode == "rag" else None))
     completed, log = [], []
     for seed in seeds:
         items, errors = [], []
@@ -239,6 +254,7 @@ def extract(path, request_id, models, *, mode="prior", index=None, temperature=0
         if not errors:
             completed.append(_merge(items))
     items = _consensus(completed, len(seeds))
+    nesma = candidate_ledger(items) if len(completed) > len(seeds) // 2 else None
     checkpoint = models.weights / "Qwen3-30B-A3B"
     identity = [(p.name, digest(p.read_text(encoding="utf-8"))) for p in sorted(checkpoint.glob("*.json"))
                 if p.name in ("config.json", "tokenizer_config.json", "model.safetensors.index.json")]
@@ -249,10 +265,9 @@ def extract(path, request_id, models, *, mode="prior", index=None, temperature=0
             "extraction_quality": "pending", "content_fingerprint": fingerprint,
             "pipeline_fingerprint": pipeline_fingerprint(profile), "profile": profile,
             "issues": issues, "sanitization": audit, "items": items,
-            "features": feature_values(items), "runs": log, "stability": _stability(completed),
+            "features": feature_values(items, nesma=nesma) if nesma is not None else {},
+            "nesma": nesma, "runs": log, "stability": _stability(completed),
             "evidence_locators": {block["block_id"]: block["locator"]
                                   for part in parts for block in part["blocks"]
                                   if any(item["ref"] == block["block_id"] for item in items)},
-            "retrieval": [{"section": seq, "loan_scope": part["loan"],
-                           "chunks": [{k: hit[k] for k in ("chunk_id", "source_id", "refs", "score")} for hit in hits]}
-                          for seq, (part, hits) in enumerate(inputs, 1)]}
+            "retrieval": retrieval_log(inputs)}

@@ -2,6 +2,7 @@
 from collections import Counter
 from statistics import mean
 
+from .nesma import candidate_ledger
 from .research_pipeline import item_key
 
 
@@ -32,7 +33,8 @@ def score_extraction(results, gold):
     def work(items):
         return {item_key(i) for i in items}
     def candidates(items):
-        return {(i["owner"], i["object"], i["fp"]) for i in items if i["fp"] and i["owner"] != "未明确"}
+        return {(row["owner"], row["object_key"], row["types"][0])
+                for row in candidate_ledger(items)["candidates"] if row["status"] == "candidate"}
     selectors = {
         "work_items": work,
         "nesma_candidates": candidates,

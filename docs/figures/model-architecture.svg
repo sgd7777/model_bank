@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="950" viewBox="0 0 1400 950"
+     role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">从个贷检索到可追溯的需求特征</title>
+  <desc id="desc">仅在 rag 模式下对个贷分片进行 BM25、BGE-M3 双路召回，RRF 融合后经 BGE 重排选取最多四个知识片段。需求正文与可选个贷上下文送入本地 Qwen3-30B-A3B。模型生成工作项和原文引用。程序校验、去重并处理多次运行的共识，生成技术计数和 NESMA 早期候选，最后输出需求级特征和复核材料。</desc>
+  <defs>
+    <style>
+      text { font-family:Arial,"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; font-size:20px; fill:#172d46 }
+      .title { font-size:33px; font-weight:700 }
+      .part { font-size:22px; font-weight:700 }
+      .head { font-size:24px; font-weight:700 }
+      .muted { font-size:19px; fill:#465d73 }
+      .code { font-family:Consolas,"Liberation Mono",monospace; font-size:19px }
+      .teal { fill:#086b62 } .blue { fill:#184d92 } .white { fill:#fff }
+      .box { fill:#f7f9fc; stroke:#9aabbd; stroke-width:1.6 }
+      .context { fill:#ecf8f5; stroke:#389587; stroke-width:1.8 }
+      .feature { fill:#eff5ff; stroke:#5a84c0; stroke-width:1.8 }
+      .line { fill:none; stroke:#c3cfdc; stroke-width:1.5 }
+      .edge { fill:none; stroke:#334c67; stroke-width:2.7; marker-end:url(#arrow) }
+      .retrieve { fill:none; stroke:#087a6b; stroke-width:2.7; marker-end:url(#green) }
+      .route { fill:none; stroke:#dbedff; stroke-width:2; marker-end:url(#light) }
+    </style>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#334c67"/>
+    </marker>
+    <marker id="green" markerWidth="11" markerHeight="11" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#087a6b"/>
+    </marker>
+    <marker id="light" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#dbedff"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="950" fill="#fff"/>
+  <text x="40" y="53" class="title blue">图 2</text>
+  <text x="136" y="53" class="title">从个贷检索到可追溯的需求特征</text>
+  <path d="M1014 44h42" class="edge"/><text x="1067" y="50" class="muted">正文与特征</text>
+  <path d="M1185 44h42" class="retrieve"/><text x="1238" y="50" class="muted teal">个贷上下文</text>
+  <path d="M40 77H1360" class="line"/>
+  <g id="retrieval">
+    <text x="40" y="115" class="part teal">A　按分片检索个贷知识</text>
+    <text x="1360" y="115" text-anchor="end" class="muted teal">仅用于 rag 模式下的个贷分片</text>
+    <g text-anchor="middle">
+      <rect x="40" y="139" width="293" height="138" rx="8" class="context"/>
+      <text x="186" y="178" class="head teal">检索查询</text>
+      <text x="186" y="215">章节标题 + 前 6 个正文块</text>
+      <text x="186" y="252" class="muted">截取前 650 个字符</text>
+      <path d="M334 208H372V168H411" class="retrieve"/>
+      <path d="M372 208V248H411" class="retrieve"/>
+      <rect x="413" y="139" width="261" height="58" rx="7" class="context"/>
+      <rect x="413" y="219" width="261" height="58" rx="7" class="context"/>
+      <text x="543" y="176" class="part teal">BM25 词项匹配</text>
+      <text x="543" y="256" class="part teal">BGE-M3 语义向量</text>
+      <path d="M675 168H715V208H753" class="retrieve"/>
+      <path d="M675 248H715V208" fill="none" stroke="#087a6b" stroke-width="2.7"/>
+      <rect x="755" y="139" width="218" height="138" rx="8" class="context"/>
+      <text x="864" y="178" class="head teal">RRF 融合</text>
+      <text x="864" y="215">Σ 1 / (60 + 排名)</text>
+      <text x="864" y="252" class="muted">最多保留 18 条</text>
+      <path d="M974 208H1041" class="retrieve"/>
+      <rect x="1043" y="139" width="317" height="138" rx="8" class="context"/>
+      <text x="1201" y="178" class="head teal">BGE-reranker-v2-m3</text>
+      <text x="1201" y="215">查询与候选片段逐对打分</text>
+      <text x="1201" y="252" class="muted">选取前 4 条知识片段</text>
+    </g>
+    <path d="M1201 278V310H700V366" class="retrieve"/>
+    <text x="728" y="342" class="muted teal">知识仅辅助理解，改造依据必须来自需求正文。</text>
+  </g>
+  <g id="inference">
+    <text x="40" y="343" class="part">B　按分片生成工作项</text>
+    <rect x="40" y="368" width="358" height="226" rx="8" class="box"/>
+    <text x="64" y="407" class="head">模型输入</text>
+    <path d="M64 424H374" class="line"/>
+    <text x="64" y="459">通用抽取规则与 JSON 约束</text>
+    <text x="64" y="492">章节、块编号与原文</text>
+    <path d="M64 511H374" class="line"/>
+    <text x="64" y="544" class="teal">个贷先验提示</text>
+    <text x="64" y="574" class="muted teal">仅 prior 与 rag 模式的个贷分片</text>
+    <path d="M399 481H475" class="edge"/>
+    <rect x="477" y="368" width="446" height="226" rx="8" fill="#173f74"/>
+    <g text-anchor="middle">
+      <text x="700" y="413" style="fill:white;font-size:30px;font-weight:700">Qwen3-30B-A3B</text>
+      <text x="700" y="448" class="white">总参数 30.5B · 每个词元激活 3.3B</text>
+      <g fill="#28588e" stroke="#95bddf" stroke-width="1.5">
+        <rect x="507" y="472" width="109" height="48" rx="5"/>
+        <rect x="656" y="472" width="88" height="48" rx="5"/>
+        <rect x="784" y="472" width="109" height="48" rx="5"/>
+      </g>
+      <text x="561" y="503" class="white">自注意力</text>
+      <text x="700" y="503" class="white">路由</text>
+      <text x="839" y="503" class="white">选中专家</text>
+      <path d="M617 496H653" class="route"/><path d="M745 496H781" class="route"/>
+      <text x="700" y="564" class="white">本地 BF16 · 关闭思考模式</text>
+    </g>
+    <path d="M924 481H1000" class="edge"/>
+    <rect x="1002" y="368" width="358" height="226" rx="8" class="feature"/>
+    <text x="1026" y="407" class="head blue">工作项</text><text x="1144" y="406" class="code blue">items[ ]</text>
+    <path d="M1026 424H1336" class="line"/>
+    <text x="1026" y="459" class="code blue">owner · peer</text><text x="1209" y="459">系统与对端</text>
+    <text x="1026" y="496" class="code blue">kind · action</text><text x="1209" y="496">类型与动作</text>
+    <text x="1026" y="533" class="code blue">object · fp</text><text x="1209" y="533">对象与候选</text>
+    <text x="1026" y="570" class="code blue">ref · quote</text><text x="1209" y="570">块号与原文</text>
+    <path d="M1181 595V617H220V681" class="edge"/>
+  </g>
+  <g id="validation">
+    <text x="40" y="666" class="part">C　逐字校验</text>
+    <text x="477" y="666" class="part">D　程序聚合</text>
+    <text x="1002" y="666" class="part">E　每份需求一行</text>
+    <rect x="40" y="683" width="358" height="198" rx="8" class="box"/>
+    <text x="64" y="722" class="head">证据与一致性</text>
+    <text x="64" y="761">块号可定位，引用匹配原文</text>
+    <text x="64" y="795">对象出现在引文中</text>
+    <text x="64" y="829">合并重复项，保留失败记录</text>
+    <text x="64" y="863" class="muted">多次采样时采用严格多数票</text>
+    <path d="M399 782H437V722H475" class="edge"/>
+    <path d="M437 782V835H475" class="edge"/>
+    <rect x="477" y="683" width="446" height="81" rx="8" class="feature"/>
+    <text x="500" y="716" class="part blue">技术工作项与系统范围</text>
+    <text x="500" y="747" class="muted">界面、查询、集成、物理表、系统数等</text>
+    <rect x="477" y="789" width="446" height="92" rx="8" class="feature"/>
+    <text x="500" y="825" class="part blue">NESMA 早期候选规模</text>
+    <text x="500" y="861">7 ILF + 5 EIF + 4 EI + 5 EO + 4 EQ</text>
+    <path d="M924 722H962V782H1000" class="edge"/>
+    <path d="M924 835H962V782" fill="none" stroke="#334c67" stroke-width="2.7"/>
+    <rect x="1002" y="683" width="358" height="198" rx="8" class="feature"/>
+    <text x="1026" y="722" class="head blue">数值特征向量</text>
+    <text x="1026" y="759">仅 fx_ 字段进入后续分类</text>
+    <path d="M1026 779H1336" class="line"/>
+    <text x="1026" y="812" class="part">单独保留复核材料</text>
+    <text x="1026" y="849" class="muted">证据位置、候选明细与检索记录</text>
+  </g>
+  <text x="40" y="926" class="muted">抽取设置　默认温度 0，单次生成。稳定性实验将温度调至 0.2，使用 5 个固定种子。检索图示采用默认 k = 4。</text>
+</svg>

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850"
+     role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">从需求文档到开发与测试人天档位</title>
+  <desc id="desc">文档脱敏后按功能章节拆分。个贷分片可在抽取前使用先验与知识库。Qwen 输出带原文证据的工作项，程序校验后聚合技术计数与 NESMA 候选规模。复核后的特征与隔离的人天标签用于独立训练开发和测试决策树。两棵树尚未训练。</desc>
+  <defs>
+    <style>
+      text { font-family:Arial,"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; font-size:20px; fill:#172d46 }
+      .title { font-size:33px; font-weight:700 }
+      .part { font-size:22px; font-weight:700 }
+      .head { font-size:24px; font-weight:700 }
+      .muted { font-size:19px; fill:#465d73 }
+      .code { font-family:Consolas,"Liberation Mono",monospace; font-size:19px }
+      .teal { fill:#086b62 } .blue { fill:#184d92 } .ochre { fill:#8b4a0c }
+      .box { fill:#f7f9fc; stroke:#9aabbd; stroke-width:1.6 }
+      .context { fill:#ecf8f5; stroke:#389587; stroke-width:1.8 }
+      .feature { fill:#eff5ff; stroke:#5a84c0; stroke-width:1.8 }
+      .train { fill:#fffaef; stroke:#b17439; stroke-width:1.8 }
+      .line { fill:none; stroke:#c3cfdc; stroke-width:1.5 }
+      .edge { fill:none; stroke:#334c67; stroke-width:2.7; marker-end:url(#arrow) }
+      .retrieve { fill:none; stroke:#087a6b; stroke-width:2.7; marker-end:url(#green) }
+      .supervise { fill:none; stroke:#a5601c; stroke-width:2.7; stroke-dasharray:8 6; marker-end:url(#gold) }
+    </style>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#334c67"/>
+    </marker>
+    <marker id="green" markerWidth="11" markerHeight="11" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#087a6b"/>
+    </marker>
+    <marker id="gold" markerWidth="11" markerHeight="11" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#a5601c"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="850" fill="#fff"/>
+  <text x="40" y="53" class="title blue">图 1</text>
+  <text x="136" y="53" class="title">从需求文档到开发与测试人天档位</text>
+  <path d="M887 44h42" class="edge"/><text x="940" y="50" class="muted">正文与特征</text>
+  <path d="M1056 44h42" class="retrieve"/><text x="1109" y="50" class="muted teal">个贷上下文</text>
+  <path d="M1226 44h42" class="supervise"/><text x="1279" y="50" class="muted ochre">训练标签</text>
+  <path d="M40 77H1360" class="line"/>
+  <g id="sources">
+    <text x="40" y="115" class="part">A　文档解析与系统识别</text>
+    <rect x="40" y="137" width="370" height="154" rx="8" class="box"/>
+    <path d="M66 167h28l12 12v37H66Z M94 167v12h12 M74 189h24 M74 199h24 M74 209h16"
+          fill="none" stroke="#3b526a" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="127" y="182" class="head">需求文档</text>
+    <text x="127" y="212" class="muted">Word (.docx) · 文本型 PDF</text>
+    <text x="64" y="248">提取正文与表格，隔离人天字段</text>
+    <text x="64" y="277">按功能章节分片，识别系统范围</text>
+    <path d="M411 185H513" class="edge"/>
+    <text x="462" y="171" text-anchor="middle" class="muted">各分片</text>
+    <path d="M225 292V362" class="retrieve"/>
+    <text x="239" y="334" class="muted teal">仅个贷分片</text>
+    <rect x="40" y="365" width="370" height="230" rx="8" class="context"/>
+    <text x="64" y="404" class="head teal">个贷先验与知识检索</text>
+    <text x="64" y="438">系统说明、表关系、接口与核算</text>
+    <path d="M64 460H386" stroke="#a0cec5" stroke-width="1.5"/>
+    <text x="64" y="494" class="code teal">prior</text><text x="145" y="494">补充个贷领域提示</text>
+    <text x="64" y="532" class="code teal">rag</text><text x="145" y="532">再检索知识片段</text>
+    <text x="64" y="570" class="muted teal">混合召回、排序融合与重排见图 2</text>
+    <path d="M411 449H462V254H513" class="retrieve"/>
+    <text x="40" y="635" class="muted">plain 模式仅使用通用提示与需求正文。</text>
+  </g>
+  <g id="extraction" text-anchor="middle">
+    <text x="515" y="115" class="part" text-anchor="start">B　证据抽取与需求级聚合</text>
+    <rect x="515" y="137" width="380" height="154" rx="8" fill="#173f74"/>
+    <text x="705" y="183" style="fill:white;font-size:30px;font-weight:700">Qwen3-30B-A3B</text>
+    <text x="705" y="221" style="fill:#ecf5ff">AutoDL · Transformers · BF16</text>
+    <text x="705" y="261" style="fill:white">拆解改造项，引用本次需求原文</text>
+    <path d="M705 292V329" class="edge"/>
+    <rect x="515" y="331" width="380" height="95" rx="8" class="box"/>
+    <text x="705" y="368" class="head">工作项 JSON 校验</text>
+    <text x="705" y="402" class="muted">字段枚举 · 证据定位 · 去重</text>
+    <path d="M705 427V464" class="edge"/>
+    <rect x="515" y="466" width="380" height="129" rx="8" class="feature"/>
+    <text x="705" y="503" class="head blue">按需求聚合特征</text>
+    <path d="M535 519H875 M698 533V577" stroke="#b0c5df" stroke-width="1.5"/>
+    <text x="607" y="548" class="part blue">技术计数</text>
+    <text x="607" y="578" class="muted">改造项与系统</text>
+    <text x="795" y="548" class="part blue">NESMA 候选</text>
+    <text x="795" y="578" class="muted">五类计数与加权</text>
+    <text x="705" y="635" class="muted">候选规模不直接换算为人天。</text>
+    <path d="M896 499H949V424H998" class="edge"/>
+    <text x="947" y="407" class="muted">复核后</text>
+  </g>
+  <g id="classifiers">
+    <text x="1000" y="115" class="part">C　分类训练</text>
+    <text x="1360" y="115" class="part ochre" text-anchor="end">尚未训练</text>
+    <rect x="1000" y="137" width="360" height="154" rx="8" class="train"/>
+    <text x="1024" y="181" class="head ochre">独立人天标签</text>
+    <text x="1024" y="219">开发人天与测试人天分别分档</text>
+    <text x="1024" y="258" class="muted ochre">不进入模型提示或检索索引</text>
+    <path d="M1180 292V362" class="supervise"/>
+    <text x="1195" y="334" class="muted ochre">标签复核后</text>
+    <g text-anchor="middle">
+      <rect x="1000" y="365" width="360" height="107" rx="8" class="box"/>
+      <text x="1180" y="406" class="head">按需求编号对齐</text>
+      <text x="1180" y="444" class="muted">同一需求家族保持在同一分区</text>
+      <path d="M1180 473V505H1084V533" class="edge"/>
+      <path d="M1180 505H1276V533" class="edge"/>
+      <rect x="1000" y="535" width="168" height="112" rx="8" class="feature"/>
+      <rect x="1192" y="535" width="168" height="112" rx="8" class="feature"/>
+      <text x="1084" y="580" class="part blue">开发决策树</text>
+      <text x="1084" y="620">开发人天档</text>
+      <text x="1276" y="580" class="part blue">测试决策树</text>
+      <text x="1276" y="620">测试人天档</text>
+    </g>
+  </g>
+  <g id="evaluation">
+    <rect x="40" y="681" width="1320" height="99" rx="6" fill="#f1f4f8"/>
+    <text x="63" y="738" class="part">独立评估</text>
+    <path d="M178 700V761 M500 700V761 M922 700V761" class="line"/>
+    <text x="201" y="720" class="part teal">检索相关性</text>
+    <text x="201" y="756" class="muted">Recall@k · Hit@k · MRR@k</text>
+    <text x="524" y="720" class="part blue">特征抽取</text>
+    <text x="524" y="756" class="muted">工作项与证据 F1 · 计数 MAE · 稳定性</text>
+    <text x="945" y="720" class="part blue">开发与测试分别评估</text>
+    <text x="945" y="756" class="muted">宏平均 Precision、Recall、F1 · 混淆矩阵</text>
+  </g>
+  <text x="40" y="824" class="muted">备选实验（未接入当前流程）　扫描件 OCR　／　历史相似需求与人天检索　／　CatBoost 分类对照</text>
+</svg>

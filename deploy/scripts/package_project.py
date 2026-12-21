@@ -9,6 +9,7 @@ CODE = ("src", "configs", "schemas", "prompts", "scripts", "tests", ".run",
 EXTENSIONS = {".py", ".ps1", ".sh", ".txt", ".json", ".xml"}
 FILES = ("run.py", "pyproject.toml", "README.md", ".gitignore",
          "deploy/README.md", "llm/README.md", "classifier/README.md", "docs/research-status.md",
+         "docs/model-method.md", "docs/figures/system-architecture.svg", "docs/figures/model-architecture.svg",
          "data/README.md", "data/manifests/manifest_template.csv", "data/labels/labels_template.csv",
          "data/system_profiles/profiles.json", "data/system_profiles/profiles_template.json")
 

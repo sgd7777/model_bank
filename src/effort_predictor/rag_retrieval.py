@@ -3,6 +3,9 @@ from collections import Counter
 import math
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile
+from zlib import error as ZlibError
 
 import numpy as np
 
@@ -16,6 +19,25 @@ def terms(text):
     return Counter(part for token in tokens for part in (
         [token[i:i + 2] for i in range(len(token) - 1)]
         if len(token) > 1 and "\u3400" <= token[0] <= "\u9fff" else [token]))
+
+
+def _valid_vectors(vectors, count):
+    return (isinstance(vectors, np.ndarray) and vectors.shape == (count, 1024)
+            and np.issubdtype(vectors.dtype, np.floating)
+            and np.isfinite(vectors).all()
+            and np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-4))
+
+
+def _cached_vectors(cache, manifest, metadata):
+    """A malformed or incomplete local cache can always be rebuilt from BGE."""
+    try:
+        if read_json(manifest) != metadata:
+            return None
+        with np.load(cache, allow_pickle=False) as data:
+            vectors = data["vectors"]
+        return vectors if _valid_vectors(vectors, metadata["count"]) else None
+    except (OSError, EOFError, KeyError, ValueError, TypeError, BadZipFile, ZlibError):
+        return None
 
 
 class KnowledgeIndex:
@@ -37,23 +59,24 @@ class KnowledgeIndex:
         if self.models is None:
             raise ValueError("构建密集索引需要配置本地 BGE 模型。")
         checkpoint = self.models.weights / "bge-m3"
-        # Trusted local package identity. Include model files' metadata and tokenizer/config digests.
+        # Fingerprint the files of the trusted local checkpoint by name, size and mtime.
         files = [(p.name, p.stat().st_size, p.stat().st_mtime_ns)
                  for p in sorted(checkpoint.iterdir()) if p.is_file()]
         key = digest([VERSION, self.corpus_id, files])
         cache, manifest = (self.path / f"vectors-{key}{suffix}" for suffix in (".npz", ".json"))
-        if cache.is_file() and manifest.is_file() and read_json(manifest).get("key") == key:
-            with np.load(cache, allow_pickle=False) as data:
-                vectors = data["vectors"]
-        else:
+        metadata = {"key": key, "corpus_id": self.corpus_id, "count": len(self.rows)}
+        vectors = _cached_vectors(cache, manifest, metadata)
+        if vectors is None:
             vectors = self.models.embed(self.texts)
-            temp = self.path / f"vectors-{key}.tmp"
-            with temp.open("wb") as out:
-                np.savez_compressed(out, vectors=vectors)
-            temp.replace(cache)
-            write_json(manifest, {"key": key, "corpus_id": self.corpus_id, "count": len(vectors)})
-        if vectors.shape != (len(self.rows), 1024) or not np.isfinite(vectors).all():
-            raise ValueError("向量维度或数值无效。")
+            if not _valid_vectors(vectors, len(self.rows)):
+                raise ValueError("向量维度、数值或归一化无效。")
+            # Separate staging paths for concurrent PyCharm/CLI builds on the same index.
+            with TemporaryDirectory(dir=self.path) as staging:
+                temp = Path(staging)
+                np.savez_compressed(temp / cache.name, vectors=vectors)
+                write_json(temp / manifest.name, metadata)
+                (temp / cache.name).replace(cache)
+                (temp / manifest.name).replace(manifest)
         self.vectors = vectors
         return key
 
@@ -80,7 +103,10 @@ class KnowledgeIndex:
             return [{**self.rows[i], "score": float(score)} for i, score in lexical[:k]]
         if self.vectors is None:
             self.vectorize()
-        scores = self.vectors @ self.models.embed([query])[0]
+        embedding = self.models.embed([query])
+        if not _valid_vectors(embedding, 1):
+            raise ValueError("查询向量维度、数值或归一化无效。")
+        scores = self.vectors @ embedding[0]
         pool = min(len(self.rows), max(18, k * 4))
         dense = np.argsort(-scores, kind="stable")[:pool].tolist()
         rrf = Counter()
@@ -89,5 +115,7 @@ class KnowledgeIndex:
                 rrf[index] += 1 / (60 + rank)
         candidates = [i for i, _ in rrf.most_common(pool)]
         logits = self.models.rerank(query, [self.texts[i] for i in candidates])
+        if np.shape(logits) != (len(candidates),) or not np.isfinite(logits).all():
+            raise ValueError("重排结果数量或分数无效。")
         ranked = sorted(zip(candidates, logits), key=lambda pair: (-pair[1], -rrf[pair[0]], pair[0]))
         return [{**self.rows[i], "score": float(score)} for i, score in ranked[:k]]

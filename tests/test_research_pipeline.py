@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 
 from effort_predictor.extraction_metrics import score_extraction, score_retrieval
+from effort_predictor.nesma import candidate_ledger
 from effort_predictor.research_pipeline import _consensus, _merge, decode, feature_values, prepare
 
 
@@ -24,6 +25,20 @@ class ResearchPipelineTests(unittest.TestCase):
         self.assertEqual(_consensus([result, result], 5), [])
         disagree = [{**result[0], "fp": None}]
         self.assertEqual(_consensus([result, result, disagree], 5)[0]["fp"], None)
+
+    def test_nesma_candidate_ledger_deduplicates_and_holds_conflicts(self):
+        item = {"owner": "个人信贷系统", "kind": "查询", "action": "调整",
+                "object": "业务查询", "ref": "B1", "fp": "EQ", "peer": None}
+        second = {**item, "object": "业务 查询", "ref": "B2"}
+        ledger = candidate_ledger([item, second])
+        self.assertEqual(ledger["counts"]["EQ"], 1)
+        self.assertEqual(ledger["candidates"][0]["refs"], ["B1", "B2"])
+        conflict = candidate_ledger([item, {**second, "fp": "EO"}])
+        self.assertEqual(conflict["weighted_total"], 0)
+        self.assertEqual(conflict["candidates"][0]["reasons"], ["conflicting_fp_types"])
+        unknown = {**item, "owner": "未明确", "kind": "集成", "peer": "未明确"}
+        self.assertEqual(candidate_ledger([unknown])["weighted_total"], 0)
+        self.assertEqual(feature_values([unknown])["fx_external_peer_count"], 0)
 
     def test_metrics_include_missing_requirements(self):
         item = {"owner": "未明确", "kind": "配置", "action": "调整", "object": "项",

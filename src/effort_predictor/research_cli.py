@@ -31,8 +31,11 @@ def parser():
             cmd.add_argument("--stability", action="store_true")
         if action == "smoke":
             cmd.add_argument("--document", type=Path, required=True)
-        if action in ("build-corpus", "search", "extract"):
+        if action in ("build-corpus", "search", "extract", "plan"):
             cmd.add_argument("--corpus", type=Path)
+        if action == "plan":
+            cmd.add_argument("--retrieve", action="store_true",
+                             help="使用 BM25 预览个贷检索和证据块，无需加载模型")
         if action == "build-corpus":
             cmd.add_argument("--root", type=Path, action="append", required=True)
         if action == "search":
@@ -106,16 +109,25 @@ def main(argv=None):
             from .research_pipeline import LOAN_ID
             result = KnowledgeIndex(corpus, LOAN_ID, OfflineModels(weights) if args.hybrid else None).search(args.query, args.k)
         elif action in ("plan", "extract"):
-            from .research_pipeline import LOAN_ID, extract, prepare
+            from .research_pipeline import LOAN_ID, extract, prepare, retrieval_log, retrieve_sections
             files = _paths(args, config)
             if action == "plan":
                 result = []
+                index = None
+                if args.retrieve:
+                    from .rag_retrieval import KnowledgeIndex
+                    index = KnowledgeIndex(corpus, LOAN_ID)
                 for path in files:
                     parts, issues, audit, fingerprint = prepare(path)
-                    result.append({"request_id": path.stem, "parts": len(parts),
-                                   "loan_parts": sum(p["loan"] for p in parts),
-                                   "removed_blocks": audit["removed_block_count"],
-                                   "issues": issues, "content_fingerprint": fingerprint})
+                    row = {"request_id": path.stem, "parts": len(parts),
+                           "loan_parts": sum(p["loan"] for p in parts),
+                           "removed_blocks": audit["removed_block_count"],
+                           "issues": issues, "content_fingerprint": fingerprint}
+                    if index is not None:
+                        row["retrieval_method"] = "bm25"
+                        row["corpus_id"] = index.corpus_id
+                        row["retrieval"] = retrieval_log(retrieve_sections(parts, index))
+                    result.append(row)
             else:
                 models = OfflineModels(weights)
                 index = None
